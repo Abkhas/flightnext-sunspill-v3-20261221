@@ -72,13 +72,16 @@ function drawAtlas(ctx, t, s) {
   shadowText(ctx, 'SABLE-9', 700, 352, 17, '#ffb0a0', 'center');
   shadowText(ctx, 'LAST LIGHT', nodes[13].x - 30, nodes[13].y + 72, 21, '#ffe9b0', 'center');
   // title block + priced legs
-  chip(ctx, 24, 22, 600, 130);
+  chip(ctx, 24, 22, 600, 172);
   text(ctx, 'EMBERLIGHT ATLAS', 46, 62, 36, '#ffe9b0');
   text(ctx, ISLAND_LIGHTS.length + ' island lights · ' + formatCr(SORTIES) + ' sorties · ' +
     SKIES.length + ' skies · ' + AIRFRAMES.length + ' airframes', 46, 92, 19, '#cfeef5', 'left', 700);
   text(ctx, 'STAGES 5 · COMBO BEST ×' + s.comboBest + ' +' + formatCr(s.comboBonus) +
     ' · CHECKLIST 6 · BINGO ' + BINGO_RESERVE_MIN +
     ' MIN · HEAT REDLINE ' + HEAT_REDLINE + '% · G-LIMIT ' + G_LIMIT, 46, 120, 16, '#9fe8b0', 'left', 700);
+  drawRecorderGraph(ctx, s, 46, 132, 330, 48);
+  text(ctx, 'FLIGHT RECORDER — SPEED / ALT TRACE', 392, 152, 15, '#ffe9b0', 'left', 700);
+  text(ctx, recorderSummary(s).slice(0, 2).join(' · '), 392, 176, 14.5, '#cfeef5', 'left', 700);
   // campaign strip: lights lit, skies charted, medals earned, debrief grade
   const prog = campaignProgress(s.campaign);
   const score = debriefScore(s, s.campaign);

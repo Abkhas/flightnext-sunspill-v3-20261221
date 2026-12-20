@@ -3,7 +3,7 @@
 // is left unaccounted when the floats stop.
 
 function newRecorder() {
-  return { events: [], maxHullLoss: 0, minFuel: 100, topSpeed: 0, forks: [] };
+  return { events: [], maxHullLoss: 0, minFuel: 100, topSpeed: 0, forks: [], trace: [] };
 }
 
 function recordEvent(s, kind, label) {
@@ -18,6 +18,30 @@ function sampleRecorder(s) {
   r.minFuel = Math.min(r.minFuel, Math.round(s.fuel));
   r.topSpeed = Math.max(r.topSpeed, Math.round(s.speed));
   r.maxHullLoss = Math.max(r.maxHullLoss, 100 - Math.round(s.hull));
+  // speed/alt trace for the recorder graph, one sample a second
+  if (!r.trace.length || s.t - r.trace[r.trace.length - 1].t >= 1) {
+    r.trace.push({ t: s.t, speed: Math.round(s.speed), alt: Math.round(s.alt) });
+    if (r.trace.length > 240) r.trace.shift();
+  }
+}
+
+// The recorder graph: speed and altitude traces of the sortie flown.
+function drawRecorderGraph(ctx, s, x, y, w, h) {
+  const trace = (s.recorder && s.recorder.trace) || [];
+  ctx.fillStyle = 'rgba(10,16,34,.85)'; ctx.fillRect(x, y, w, h);
+  ctx.strokeStyle = 'rgba(255,217,138,.55)'; ctx.lineWidth = 1.6; ctx.strokeRect(x, y, w, h);
+  const line = (key, max, col) => {
+    if (trace.length < 2) return;
+    ctx.beginPath();
+    trace.forEach((pt, i) => {
+      const px = x + 6 + (w - 12) * i / (trace.length - 1);
+      const py = y + h - 5 - (h - 12) * clamp(pt[key] / max, 0, 1);
+      i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+    });
+    ctx.strokeStyle = col; ctx.lineWidth = 2.6; ctx.lineJoin = 'round'; ctx.stroke();
+  };
+  line('alt', 4000, '#7fd4e8');
+  line('speed', 140, '#ffd24a');
 }
 
 function debriefScore(s, campaign) {
