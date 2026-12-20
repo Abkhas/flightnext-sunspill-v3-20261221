@@ -2,7 +2,7 @@
 // rings, mail drops, landings that read as landings and crashes as crashes.
 
 function newSortie() {
-  return {
+  const s0 = {
     screen: 'fly', camera: 'chase', t: 0,
     speed: 94, alt: 1850, heading: 92, vsi: 433,
     throttle: 0.64, bank: -0.32, pitch: 0.18,
@@ -14,6 +14,7 @@ function newSortie() {
     sky: 'trade-wind chop', campaign: newCampaign(), rival: newRivalState(),
     recorder: newRecorder(), tonight: buildTonight(9),
   };
+  return initSystems(s0);
 }
 
 function stepFlight(s, keys, dt) {
@@ -30,7 +31,7 @@ function stepFlight(s, keys, dt) {
   s.pitch = lerp(s.pitch, pitchTarget, dt * 2.6 * authority);
   s.heading = (s.heading + s.bank * 26 * dt + 360) % 360;
   // energy: throttle pushes, pitch and bank and flaps drag
-  const drag = 34 + Math.abs(s.bank) * 16 + (s.flaps ? 13 : 0) + (s.gear ? 4 : 0);
+  const drag = 34 + Math.abs(s.bank) * 16 + (s.flaps ? 13 : 0) + (s.gear ? 4 : 0) + (s.cowl ? 7 : 0);
   const thrust = s.throttle * 118;
   s.speed = clamp(s.speed + (thrust - drag - s.pitch * 42) * dt * 0.55, 38, 138);
   const climbPower = (s.throttle - 0.42) * 1500 - Math.abs(s.bank) * 420;
@@ -50,6 +51,7 @@ function stepFlight(s, keys, dt) {
     s.ringDist = 0.45;
   }
   s.runwayDist = Math.max(0, s.runwayDist - dt * s.speed / 7200);
+  stepSystems(s, dt);
   s.sky = applyWeather(s, dt);
   stepRival(s, dt);
   sampleRecorder(s);

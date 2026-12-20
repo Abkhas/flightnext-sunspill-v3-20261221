@@ -32,9 +32,14 @@ function drawHud(ctx, s, t) {
   shadowText(ctx, String(Math.round(s.speed)), 24, 150, 76, '#ffffff');
   shadowText(ctx, 'KT', 150, 150, 30, '#ffd24a');
   shadowText(ctx, (s.vsi >= 0 ? 'CLIMB +' : 'SINK ') + Math.round(s.vsi) + ' FPM', 28, 178, 17, '#cfeef5');
+  // live systems strip, inside the speed block: bingo / heat / stall margin
+  chip(ctx, 24, 190, 348, 36, systemsAlarm(s) ? 'rgba(122,44,26,.92)' : 'rgba(18,16,40,.85)');
+  text(ctx, systemsStrip(s), 198, 214, 18.5, systemsAlarm(s) ? '#ffd9d0' : '#ffe9b0', 'center');
   // giant altitude, right — clear of the storm card below it
   shadowText(ctx, formatCr(Math.round(s.alt)), 998, 84, 58, '#ffffff', 'right');
-  shadowText(ctx, 'FT · RWY 09 · 0.8 NM', 998, 112, 17, '#ffd24a', 'right');
+  shadowText(ctx, 'FT · RWY 09 · ' + s.runwayDist.toFixed(1) + ' NM', 998, 112, 17, '#ffd24a', 'right');
+  const gate0 = gateLadder(s)[0];
+  shadowText(ctx, 'NEXT ' + gate0.label + ' · ' + gate0.dist.toFixed(1) + ' NM · ' + gate0.pay, 998, 136, 16, '#9fe8b0', 'right');
   // heading tape, top-centre
   chip(ctx, 402, 16, 220, 44);
   const hdg = Math.round(s.heading);
@@ -42,9 +47,10 @@ function drawHud(ctx, s, t) {
   ctx.fillStyle = '#ffd24a';
   ctx.beginPath(); ctx.moveTo(512, 62); ctx.lineTo(503, 72); ctx.lineTo(521, 72); ctx.closePath(); ctx.fill();
   drawForkCard(ctx, s);
+  if (s.checklistOpen) drawChecklistCard(ctx, s);
   drawInstrumentRow(ctx, s);
-  shadowText(ctx, 'W/S THROTTLE · A/D BANK · ↑↓ PITCH · F FLAPS · G FLOATS · SPACE DROP · 1/2 FORK · C CAMERA · M ATLAS',
-    512, 548, 14, 'rgba(253,246,224,.92)', 'center', 700);
+  shadowText(ctx, 'W/S THROTTLE · A/D BANK · ↑↓ PITCH · F FLAPS · G FLOATS · SPACE DROP · 1/2 FORK · V COWL · L CHECKLIST · C CAMERA · M ATLAS',
+    512, 548, 13, 'rgba(253,246,224,.92)', 'center', 700);
   if (s.message) {
     chip(ctx, 292, 196, 440, 46, 'rgba(122,44,26,.9)');
     text(ctx, s.message, 512, 227, 21, '#ffe9b0', 'center');
@@ -104,4 +110,27 @@ function drawInstrumentRow(ctx, s) {
   };
   lamp(38, s.flaps, 'FLAPS', '#ffd24a');
   lamp(986, s.gear, 'FLOATS', '#9fe8b0');
+  // systems warning lamps riding the dial gaps: bingo / heat / stall / G
+  const warn = (x, on, label, col) => {
+    ctx.beginPath(); ctx.arc(x, y + 20, 7.5, 0, Math.PI * 2);
+    ctx.fillStyle = on ? col : '#3a4460'; ctx.fill();
+    text(ctx, label, x, y + 42, 10.5, on ? col : '#8fa5ba', 'center', 800);
+  };
+  warn(197, bingoMinutes(s) <= BINGO_RESERVE_MIN, 'BINGO', '#ff6a4a');
+  warn(355, s.overtemp, 'HEAT', '#ff6a4a');
+  warn(513, stallMarginKt(s) < 12, 'STALL', '#ffd24a');
+  warn(671, gLoad(s) > G_LIMIT, 'G-LIM', '#ff6a4a');
+  warn(829, s.cowl, 'COWL', '#9fe8b0');
+}
+
+function drawChecklistCard(ctx, s) {
+  // Pre-landing checklist (L): six live states, ticked as you configure.
+  const items = checklist(s);
+  const x = 24, y = 300, w = 268, h = 44 + items.length * 26;
+  chip(ctx, x, y, w, h, 'rgba(18,16,40,.92)');
+  text(ctx, 'PRE-LANDING · ' + checklistDone(s) + '/' + items.length, x + 16, y + 30, 17, '#ffe9b0');
+  items.forEach(([label, ok], i) => {
+    text(ctx, ok ? '✓' : '○', x + 18, y + 60 + i * 26, 17, ok ? '#9fe8b0' : '#ff9a7a');
+    text(ctx, label, x + 44, y + 60 + i * 26, 15.5, ok ? '#fdf6e0' : '#ffb37a', 'left', 700);
+  });
 }

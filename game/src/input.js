@@ -11,6 +11,8 @@ const CONTROL_MAP = [
   ['C', 'chase / cockpit camera'],
   ['M', 'emberlight atlas'],
   ['T', 'jetty turnaround'],
+  ['V', 'cowl flaps — cool the engine, pay drag'],
+  ['L', 'pre-landing checklist card'],
   ['Enter', 'fly again from the debrief'],
 ];
 
@@ -23,6 +25,8 @@ function bindInput(state, keys, canvas) {
     if (k === 'g') { state.gear = !state.gear; say(state, state.gear ? 'FLOATS DOWN' : 'FLOATS UP — LESS DRAG'); }
     if ((k === '1' || k === '2') && state.screen === 'fly') { chooseFork(state, Number(k)); ringChime(state.rings); }
     if (k === ' ') { e.preventDefault(); dropMail(state); harbourBell(); }
+    if (k === 'v') { state.cowl = !state.cowl; say(state, state.cowl ? 'COWL OPEN — HEAT FALLING, DRAG UP' : 'COWL CLOSED — SLICK AND HOT'); }
+    if (k === 'l') state.checklistOpen = !state.checklistOpen;
     if (k === 'c') state.camera = state.camera === 'chase' ? 'cockpit' : 'chase';
     if (k === 'm') state.screen = state.screen === 'atlas' ? 'fly' : 'atlas';
     if (k === 't') state.screen = state.screen === 'turnaround' ? 'fly' : 'turnaround';
