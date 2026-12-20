@@ -100,12 +100,12 @@ function drawAtlas(ctx, t, s) {
     text(ctx, medal, mx + 24, 590, 15.5, '#fdf6e0', 'left', 700);
   });
   // results board: the sortie told back — grade, points, recorder lines
-  chip(ctx, 756, 486, 244, 130, 'rgba(18,16,40,.94)');
-  text(ctx, 'EVERY LIGHT HOME', 772, 516, 17, '#ffe9b0');
-  text(ctx, score.grade.grade, 984, 562, 52, '#ffd24a', 'right');
-  text(ctx, formatCr(score.total) + ' PTS', 772, 548, 24, '#ffffff');
-  text(ctx, 'WHAT HAPPENED', 772, 574, 13.5, '#ffb37a', 'left', 800);
-  text(ctx, recorderSummary(s)[0], 772, 596, 13.5, '#cfeef5', 'left', 700);
+  chip(ctx, 740, 470, 260, 146, 'rgba(18,16,40,.96)');
+  text(ctx, 'EVERY LIGHT HOME', 758, 502, 19, '#ffe9b0');
+  text(ctx, score.grade.grade, 984, 566, 64, '#ffd24a', 'right');
+  text(ctx, formatCr(score.total) + ' PTS', 758, 540, 27, '#ffffff');
+  text(ctx, 'WHAT HAPPENED', 758, 572, 15, '#ffb37a', 'left', 800);
+  text(ctx, recorderSummary(s)[0] + ' · ' + recorderSummary(s)[1], 758, 598, 14, '#cfeef5', 'left', 700);
   text(ctx, 'M FLY · T TURNAROUND · 1/2 FORK', 46, 632, 14, '#9fb6c9', 'left', 700);
 }
 
@@ -216,7 +216,7 @@ function drawTurnaround(ctx, t, s) {
   drawPartsCrate(ctx, 168, 452, '2 REPAIR HULL', '−' + formatCr(repairPriceCr(s)) + ' CR', '#ffb37a');
   drawPartsCrate(ctx, 306, 474, '3 STORM HULL', '−900 CR', '#7fd4e8');
   // title + state, top-left
-  shadowText(ctx, 'TURNAROUND — PICK 1 OF 3', 26, 48, 34, '#ffe9b0');
+  shadowText(ctx, 'TURNAROUND — PICK 1 OF 3', 26, 52, 40, '#ffe9b0');
   shadowText(ctx, 'HULL ' + Math.round(s.hull) + '% · FUEL ' + Math.round(s.fuel) +
     '% · ' + formatCr(s.campaign.credits) + ' CR · NIGHT ' + s.campaign.night +
     ' · LIGHTS ' + s.campaign.lightsLit + '/' + ISLAND_LIGHTS.length, 28, 78, 17, '#fdf6e0');

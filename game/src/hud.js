@@ -43,6 +43,12 @@ function drawHud(ctx, s, t) {
   ctx.fillStyle = '#ffd24a';
   ctx.beginPath(); ctx.moveTo(512, 56); ctx.lineTo(504, 65); ctx.lineTo(520, 65);
   ctx.closePath(); ctx.fill();
+  // score + clean-turn chain, gold under the heading tape
+  shadowText(ctx, 'SCORE ' + formatCr(s.score), 592, 92, 24, '#ffd24a', 'center');
+  shadowText(ctx, Math.abs(sideslipDeg(s)) <= 9
+    ? 'CLEAN TURN +' + formatCr(s.comboBonus) + ' · BALL CENTRED'
+    : 'SKID ' + Math.round(sideslipDeg(s)) + '° — CENTRE THE BALL (Q/E)',
+    575, 116, 15, '#ffe9b0', 'center');
   // depth proof flanking the scene: sortie goals left, Wall clock +
   // component damage + fuel range right — the systems behind the fork
   drawSortieGoals(ctx, s);
