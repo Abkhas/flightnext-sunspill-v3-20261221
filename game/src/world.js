@@ -398,14 +398,14 @@ function drawStageFlags(ctx, t, s) {
 function drawSlipRibbons(ctx, t, s) {
   const bend = clamp(sideslipDeg(s), -14, 14) * 7;
   for (const side of [-1, 1]) {
-    const x0 = 452 + side * 212, y0 = 416 + side * s.bank * -60;
+    const x0 = 462 + side * 284, y0 = 394 + side * s.bank * -80;
     for (let k = 0; k < 3; k++) {
       ctx.beginPath(); ctx.moveTo(x0, y0 + k * 7);
       ctx.quadraticCurveTo(x0 - side * 34 + bend * 0.5, y0 + 26 + k * 8,
         x0 - side * 58 + bend + Math.sin(t * 6 + k + side) * 6, y0 + 62 + k * 10);
       ctx.strokeStyle = Math.abs(sideslipDeg(s)) > 9
         ? 'rgba(255,106,74,.9)' : 'rgba(159,232,176,.85)';
-      ctx.lineWidth = 3.2 - k * 0.7; ctx.lineCap = 'round'; ctx.stroke();
+      ctx.lineWidth = 4.6 - k * 0.9; ctx.lineCap = 'round'; ctx.stroke();
     }
   }
 }

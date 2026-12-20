@@ -11,7 +11,7 @@ function poseForShot(n) {
   // Deterministic live moments at 30–50% of a sortie, never a cold menu.
   state.t = 7.3; state.checklistOpen = true;
   state.combo = 3; state.comboBest = 3; state.comboTimer = 8.4; state.comboBonus = 600;
-  state.slip = -4; state.rudder = 0.3;
+  state.slip = -4; state.rudder = 0.3; state.bank = -0.17;
   // cover stakes: bingo fuel, hot engine, bent hull — decisions, not chrome
   state.fuel = 24; state.hull = 76; state.heat = 89; state.gPeak = 2.4;
   state.recorder.trace = Array.from({ length: 42 }, (_, i) => ({
@@ -34,15 +34,15 @@ function drawChase(s) {
   drawHarbourJetty(ctx, s.t);
   drawGulls(ctx, s.t);
   // rival ahead-right, labelled, racing us to the light
-  const rx = 726 + Math.sin(s.t * 0.9) * 10, ry = 262 + Math.sin(s.t * 1.9) * 6;
+  const rx = 764 + Math.sin(s.t * 0.9) * 10, ry = 238 + Math.sin(s.t * 1.9) * 6;
   drawRivalPlane(ctx, rx, ry, 0.6, -0.2, s.t);
   chip(ctx, rx - 96, ry + 42, 192, 34, 'rgba(90,22,22,.88)');
   text(ctx, 'SABLE-9 · ' + s.rivalDist.toFixed(1) + ' NM · +' + Math.round(s.rivalDist * 140) + 'S', rx, ry + 65, 15.5, '#ffd9d0', 'center');
   // hero plane shadow racing over the glitter
-  ctx.beginPath(); ctx.ellipse(462, 560, 150, 15, -0.04, 0, Math.PI * 2);
+  ctx.beginPath(); ctx.ellipse(462, 544, 215, 15, -0.04, 0, Math.PI * 2);
   ctx.fillStyle = 'rgba(8,34,52,.42)'; ctx.fill();
   const low = s.alt < 300;
-  drawHeroPlane(ctx, low ? 452 : 452, low ? 448 : 420, low ? 0.8 : 0.68, s.bank, s.t, { spray: low });
+  drawHeroPlane(ctx, 462, low ? 416 : 392, low ? 0.96 : 0.9, s.bank, s.t, { spray: low, s });
   if (!low) drawSlipRibbons(ctx, s.t, s);
   if (s.storm >= 1) drawRainOverlay(ctx, s.t);
   drawHud(ctx, s, s.t);

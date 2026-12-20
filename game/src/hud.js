@@ -25,6 +25,7 @@ function drawHud(ctx, s, t) {
   const stage = currentStage(s);
   shadowText(ctx, 'LAST LIGHT MAIL · STAGE ' + stage.n + '/5 ' + stage.label + ' ' + stage.pay,
     28, 70, 16, '#fdf6e0');
+  ctx.fillStyle = 'rgba(18,16,40,.72)'; ctx.fillRect(0, 500, 660, 56);
   // depth ribbon, inside the title block: the whole campaign in one line
   shadowText(ctx, ISLAND_LIGHTS.length + ' LIGHTS × ' + SKIES.length + ' SKIES × ' +
     AIRFRAMES.length + ' AIRFRAMES · ' + REFITS + ' REFITS · ' + FORKS.length +
