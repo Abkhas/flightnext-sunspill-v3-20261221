@@ -22,7 +22,7 @@ function chip(ctx, x, y, w, h, fill = 'rgba(20,17,38,.82)') {
 function drawHud(ctx, s, t) {
   // title + mission, top-left, one block
   shadowText(ctx, 'SUNSPILL', 26, 44, 34, '#ffe9b0');
-  shadowText(ctx, 'LAST LIGHT MAIL · RING ' + s.rings + ' OF 3', 28, 70, 16, '#fdf6e0');
+  shadowText(ctx, 'LAST LIGHT MAIL · RING ' + s.rings + '/3 · PAY 2,400 CR', 28, 70, 16, '#fdf6e0');
   // giant speed, left
   shadowText(ctx, String(Math.round(s.speed)), 24, 150, 76, '#ffffff');
   shadowText(ctx, 'KT', 150, 150, 30, '#ffd24a');
