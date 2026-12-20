@@ -19,7 +19,7 @@ function poseForShot(n) {
     alt: Math.round(420 + 1500 * (1 - Math.cos(i / 8)) / 2 + i * 9),
   }));
   state.recorder.topSpeed = 112; state.recorder.minFuel = 24;
-  if (n === '2') { state.combo = 4; state.comboTimer = 6.2; state.comboBonus = 1_050; state.slip = 6; state.camera = 'cockpit'; state.speed = 64; state.alt = 620; state.throttle = 0.38; state.flaps = true; state.pitch = -0.12; state.heat = 88; state.cowl = true; state.fuel = 41; state.mailDropped = true; }
+  if (n === '2') { state.combo = 4; state.comboTimer = 6.2; state.comboBonus = 1_050; state.slip = 6; state.camera = 'cockpit'; state.speed = 64; state.alt = 311; state.vsi = -411; state.runwayDist = 0.4; state.gear = true; state.throttle = 0.38; state.flaps = true; state.pitch = -0.12; state.heat = 88; state.cowl = true; state.fuel = 41; state.mailDropped = true; }
   if (n === '3') { state.screen = 'turnaround'; state.hull = 64; state.fuel = 31; state.rings = 3; state.heat = 91; state.gPeak = 2.9; }
   if (n === '4') { state.comboBest = 5; state.comboBonus = 1_875; state.screen = 'atlas'; state.speed = 63; state.hull = 86; state.fuel = 44; state.rings = 3; state.landed = true; state.rival.dist = -0.29; }
 }

@@ -65,7 +65,6 @@ function drawAtlas(ctx, t, s) {
     cloudPuff(ctx, 880 + seeded(i + 20) * 120, 190 + i * 58, 190,
       'rgba(74,84,112,.92)', 'rgba(30,38,62,.92)');
   }
-  text(ctx, 'THE GREY WALL', 918, 556, 21, '#ffb37a', 'center');
   // hero plane marker mid-route + rival ahead
   drawHeroPlane(ctx, 512, 352, 0.34, -0.12, t, {});
   drawRivalPlane(ctx, 700, 392, 0.5, -0.1, t);
@@ -87,8 +86,8 @@ function drawAtlas(ctx, t, s) {
   const score = debriefScore(s, s.campaign);
   chip(ctx, 24, 486, 716, 130);
   text(ctx, 'CAMPAIGN — NIGHT ' + s.campaign.night + ' · LIGHTS ' + prog.lights +
-    ' LIT · SKIES ' + prog.skies + ' · NEXT: ' + prog.nextLight.toUpperCase(),
-    46, 520, 20, '#ffffff');
+    ' LIT · SKIES ' + prog.skies + ' · NEXT ' + prog.nextLight.toUpperCase(),
+    46, 520, 18, '#ffffff');
   text(ctx, 'DEBRIEF ' + score.grade.grade + ' · ' + formatCr(score.total) + ' PTS · ' +
     '★'.repeat(score.stars) + '☆'.repeat(3 - score.stars) + ' · ' + rivalVerdict(s),
     46, 550, 18, '#ffd9a0', 'left', 700);
@@ -100,6 +99,13 @@ function drawAtlas(ctx, t, s) {
     text(ctx, '★', mx, 591, 17, '#7a2c14', 'center');
     text(ctx, medal, mx + 24, 590, 15.5, '#fdf6e0', 'left', 700);
   });
+  // results board: the sortie told back — grade, points, recorder lines
+  chip(ctx, 756, 486, 244, 130, 'rgba(18,16,40,.94)');
+  text(ctx, 'EVERY LIGHT HOME', 772, 516, 17, '#ffe9b0');
+  text(ctx, score.grade.grade, 984, 562, 52, '#ffd24a', 'right');
+  text(ctx, formatCr(score.total) + ' PTS', 772, 548, 24, '#ffffff');
+  text(ctx, 'WHAT HAPPENED', 772, 574, 13.5, '#ffb37a', 'left', 800);
+  text(ctx, recorderSummary(s)[0], 772, 596, 13.5, '#cfeef5', 'left', 700);
   text(ctx, 'M FLY · T TURNAROUND · 1/2 FORK', 46, 632, 14, '#9fb6c9', 'left', 700);
 }
 
@@ -173,7 +179,7 @@ function drawPartsCrate(ctx, x, y, label, price, color) {
   ctx.strokeStyle = color; ctx.lineWidth = 7; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(x + 30, y + 4); ctx.quadraticCurveTo(x + 59, y - 34, x + 90, y + 2); ctx.stroke();
   chip(ctx, x + 8, y + 78, 102, 52, 'rgba(20,17,38,.92)');
-  text(ctx, label, x + 59, y + 100, 15, '#fdf6e0', 'center');
+  text(ctx, label, x + 59, y + 100, 12.5, '#fdf6e0', 'center');
   text(ctx, price, x + 59, y + 123, 17, '#ffd24a', 'center');
 }
 
@@ -206,11 +212,11 @@ function drawTurnaround(ctx, t, s) {
   ctx.fillStyle = '#b3402a'; ctx.beginPath(); ctx.roundRect(618, 500, 46, 64, 8); ctx.fill();
   text(ctx, 'FUEL', 641, 538, 14, '#ffe9b0', 'center');
   // priced parts in crates along the jetty
-  drawPartsCrate(ctx, 30, 430, 'STORM HULL', '900 CR', '#7fd4e8');
-  drawPartsCrate(ctx, 168, 452, 'FEATHER PROP', '640 CR', '#ffd24a');
-  drawPartsCrate(ctx, 306, 474, 'EXTRA TANK', '480 CR', '#9fe8b0');
+  drawPartsCrate(ctx, 30, 430, '1 REFUEL 100%', '−420 CR', '#9fe8b0');
+  drawPartsCrate(ctx, 168, 452, '2 REPAIR HULL', '−' + formatCr(repairPriceCr(s)) + ' CR', '#ffb37a');
+  drawPartsCrate(ctx, 306, 474, '3 STORM HULL', '−900 CR', '#7fd4e8');
   // title + state, top-left
-  shadowText(ctx, 'TURNAROUND — SALTMARSH JETTY', 26, 48, 32, '#ffe9b0');
+  shadowText(ctx, 'TURNAROUND — PICK 1 OF 3', 26, 48, 34, '#ffe9b0');
   shadowText(ctx, 'HULL ' + Math.round(s.hull) + '% · FUEL ' + Math.round(s.fuel) +
     '% · ' + formatCr(s.campaign.credits) + ' CR · NIGHT ' + s.campaign.night +
     ' · LIGHTS ' + s.campaign.lightsLit + '/' + ISLAND_LIGHTS.length, 28, 78, 17, '#fdf6e0');
@@ -235,8 +241,8 @@ function drawTurnaround(ctx, t, s) {
     ctx.beginPath(); ctx.arc(x + 40, oy + 30, 15, 0, Math.PI * 2);
     ctx.fillStyle = '#ffd24a'; ctx.fill();
     text(ctx, opt.key, x + 40, oy + 38, 20, '#241c2e', 'center');
-    text(ctx, opt.label, x + 66, oy + 28, 16.5, '#ffffff');
-    text(ctx, opt.detail, x + 66, oy + 52, 14.5, '#ffe2c4', 'left', 700);
+    text(ctx, opt.label, x + 66, oy + 28, 15, '#ffffff');
+    text(ctx, opt.detail, x + 66, oy + 52, 12.5, '#ffe2c4', 'left', 700);
     text(ctx, '−' + formatCr(opt.price) + ' CR', x + w - 20, oy + 78, 21, '#ffd24a', 'right');
   });
   shadowText(ctx, REFITS + ' REFITS · ' + FORKS.length + ' FORKS · 1/2 CHOOSE · T FLY',

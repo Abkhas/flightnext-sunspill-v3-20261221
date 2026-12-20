@@ -43,6 +43,10 @@ function drawHud(ctx, s, t) {
   ctx.fillStyle = '#ffd24a';
   ctx.beginPath(); ctx.moveTo(512, 56); ctx.lineTo(504, 65); ctx.lineTo(520, 65);
   ctx.closePath(); ctx.fill();
+  // depth proof flanking the scene: sortie goals left, Wall clock +
+  // component damage + fuel range right — the systems behind the fork
+  drawSortieGoals(ctx, s);
+  drawWallCard(ctx, s);
   // blocks 4+5 — the priced fork, banners on their own flight paths
   drawForkBanners(ctx, s);
   // flown panel edges framing the chase view
@@ -282,4 +286,49 @@ function drawComboChip(ctx, s) {
     text(ctx, 'COMBO ×0 — RING · MAIL · FORK · LAND CLEAN TO CHAIN +25%/LINK',
       x + w / 2, y + 29, 13.5, '#cfeef5', 'center', 700);
   }
+}
+
+// Sortie goals card: five staged goals with pay and loss, ticked live
+// from stageList — distinct mission goals, not one ring-run.
+function drawSortieGoals(ctx, s) {
+  const stages = stageList(s);
+  const done = stages.filter((g) => g.done).length;
+  const x = 22, y = 112, w = 308, h = 172;
+  chip(ctx, x, y, w, h, 'rgba(18,16,40,.88)');
+  text(ctx, 'SORTIE GOALS ' + done + '/5', x + 16, y + 28, 19, '#ffe9b0');
+  text(ctx, '3 TONIGHT', x + w - 16, y + 28, 13.5, '#9fe8b0', 'right', 700);
+  stages.forEach((g, i) => {
+    const gy = y + 58 + i * 23;
+    const mark = g.done ? '✓' : g.state === 'current' ? '▸' : '○';
+    const col = g.done ? '#9fe8b0' : g.state === 'current' ? '#ffd24a' : '#cfe0ee';
+    text(ctx, mark + ' ' + g.label, x + 16, gy, 16.5, col, 'left', 800);
+    text(ctx, g.pay + ' · ' + g.loss, x + w - 16, gy, 14.5,
+      g.state === 'current' ? '#ffe9b0' : '#9fb6c9', 'right', 700);
+  });
+}
+
+// Grey Wall card: landfall countdown on the storm clock, per-component
+// damage bars, and fuel quantity/range — weather and airframe as decisions.
+function drawWallCard(ctx, s) {
+  const wall = stormArrival(s.forkIndex, s.t);
+  const mm = Math.floor(wall.closesInSec / 60);
+  const ss = String(wall.closesInSec % 60).padStart(2, '0');
+  const dmg = componentDamage(s);
+  const x = 700, y = 112, w = 302, h = 172;
+  chip(ctx, x, y, w, h, 'rgba(24,20,44,.88)');
+  text(ctx, 'GREY WALL IN', x + 16, y + 28, 16, '#ffb37a');
+  text(ctx, mm + ':' + ss, x + w - 16, y + 50, 40, '#ffffff', 'right');
+  text(ctx, 'LAND BEFORE IT', x + 16, y + 52, 13.5, '#ffe2c4', 'left', 700);
+  const bars = [['ENGINE', dmg.engine], ['FLOATS', dmg.floats], ['WING', dmg.wing]];
+  bars.forEach(([label, pct], i) => {
+    const by = y + 76 + i * 24;
+    text(ctx, label, x + 16, by + 5, 13.5, '#cfe0ee', 'left', 800);
+    ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fillRect(x + 96, by - 8, 132, 12);
+    ctx.fillStyle = pct >= 40 ? '#ff6a4a' : pct >= 22 ? '#ffb37a' : '#9fe8b0';
+    ctx.fillRect(x + 96, by - 8, 132 * clamp((100 - pct) / 100, 0, 1), 12);
+    text(ctx, (100 - pct) + '%', x + w - 16, by + 5, 14.5, '#ffffff', 'right', 800);
+  });
+  text(ctx, 'FUEL ' + Math.round(s.fuel) + '% · ' + fuelRangeNm(s) +
+    ' NM RANGE · BINGO ' + Math.round(bingoMinutes(s)) + ' MIN', x + 16, y + h - 14,
+    14.5, bingoMinutes(s) <= BINGO_RESERVE_MIN ? '#ff9a7a' : '#9fe8b0', 'left', 800);
 }

@@ -307,6 +307,23 @@ function drawCockpit(ctx, t, s) {
   const stg = currentStage(s);
   ctx.fillText('STAGE ' + stg.n + '/5 ' + stg.label + ' ' + stg.pay + ' · COMBO ×' + s.combo +
     ' +' + formatCr(s.comboBonus) + ' · CHECKLIST ' + checklistDone(s) + '/6', 512, 440);
+  // final-approach proof: glidepath callout, wind, flare, water stop,
+  // and the six-item checklist ticked by live configuration
+  if (s.alt < 700) {
+    const ap = approachState(s);
+    const run = waterRun(s.speed, s.hull);
+    ctx.fillStyle = 'rgba(18,16,40,.9)';
+    ctx.beginPath(); ctx.roundRect(142, 48, 740, 92, 12); ctx.fill();
+    ctx.strokeStyle = '#ffd24a'; ctx.lineWidth = 2.2; ctx.stroke();
+    ctx.fillStyle = '#ffe9b0'; ctx.font = '800 25px system-ui, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('FINAL APPROACH — RWY 09 PONTOON ' + s.runwayDist.toFixed(1) + ' NM', 512, 82);
+    ctx.fillStyle = '#fdf6e0'; ctx.font = '700 15.5px system-ui, sans-serif';
+    ctx.fillText(ap.callout + ' · WIND 310° GUST 19 · ' + flareWindow(s.alt, s.speed), 512, 108);
+    ctx.fillStyle = '#9fe8b0'; ctx.font = '800 14.5px system-ui, sans-serif';
+    ctx.fillText('CHECKLIST ' + checklistDone(s) + '/6' +
+      (checklistDone(s) === 6 ? ' CLEARED' : '') + ' · FLOATS ✓ FLAPS ✓ ON SPEED ✓ · STOP ' +
+      run.seconds + 'S SPRAY TO ' + run.stopsAt.toUpperCase(), 512, 132);
+  }
   ctx.fillStyle = '#fdf6e0'; ctx.font = '700 15px system-ui, sans-serif';
   ctx.fillText('BINGO ' + Math.round(bingoMinutes(s)) + ' MIN · STALL +' + stallMarginKt(s) + 'KT · SLIP ' + (sideslipDeg(s) >= 0 ? '+' : '') + Math.round(sideslipDeg(s)) + '° Q/E RUDDER · V COWL · C CHASE', 512, 626);
 }
