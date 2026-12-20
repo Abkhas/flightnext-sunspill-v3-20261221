@@ -431,8 +431,9 @@ function drawCockpit(ctx, t, s) {
   ctx.moveTo(428 + 10, 508); ctx.lineTo(428 + 34, 508); ctx.stroke();
   ctx.beginPath(); ctx.arc(428, 508, 4.4, 0, Math.PI * 2);
   ctx.fillStyle = '#ffd24a'; ctx.fill();
-  ctx.fillStyle = '#fdf6e0'; ctx.font = '800 13px system-ui, sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText(s.pitch >= 0 ? 'CLIMB' : 'SINK ' + Math.abs(Math.round(s.pitch * 100)) + '°', 428, 552);
+  ctx.fillStyle = 'rgba(16,26,48,.88)'; ctx.beginPath(); ctx.roundRect(388, 528, 80, 22, 8); ctx.fill();
+  ctx.fillStyle = '#ffe9b0'; ctx.font = '800 14px system-ui, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(s.pitch >= 0 ? 'CLIMB' : 'SINK ' + Math.abs(Math.round(s.pitch * 100)) + '°', 428, 544);
   gauge(ctx, 566, 516, 58, s.alt / 4000, 'ALT FT', formatCr(Math.round(s.alt)), '#ffd24a');
   gauge(ctx, 694, 516, 58, (turnRateDegS(s) + 16) / 32, 'TURN °/S', (turnRateDegS(s) >= 0 ? '+' : '') + Math.round(turnRateDegS(s)), '#9fe8b0');
   gauge(ctx, 176, 538, 48, s.fuel / 100, 'FUEL', Math.round(s.fuel) + '%', s.fuel < 25 ? '#ff6a4a' : '#9fe8b0');
@@ -466,8 +467,8 @@ function drawCockpit(ctx, t, s) {
     ctx.fillStyle = '#cfe0ee'; ctx.font = '700 11px system-ui, sans-serif';
     ctx.fillText(label, x, y + 24);
   };
-  lamp(120, 486, s.flaps, 'FLAPS'); lamp(120, 538, s.gear, 'FLOATS');
-  lamp(120, 590, s.speed < 68, 'SLOW');
+  lamp(102, 486, s.flaps, 'FLAPS'); lamp(102, 538, s.gear, 'FLOATS');
+  lamp(102, 590, s.speed < 68, 'SLOW');
   // systems annunciators: bingo / heat / stall / G / cowl, live
   const warn = (x, on, label, col) => {
     ctx.beginPath(); ctx.arc(x, 584, 8, 0, Math.PI * 2);
@@ -489,7 +490,7 @@ function drawCockpit(ctx, t, s) {
   ctx.fillText('STAGE ' + stg.n + '/5 ' + stg.label + ' ' + stg.pay + ' · COMBO ×' + s.combo +
     ' +' + formatCr(s.comboBonus) + ' · CHECKLIST ' + checklistDone(s) + '/6', 512, 440);
   ctx.fillStyle = '#fdf6e0'; ctx.font = '700 15px system-ui, sans-serif';
-  ctx.fillText('BINGO ' + Math.round(bingoMinutes(s)) + ' MIN · STALL +' + stallMarginKt(s) + 'KT · SLIP ' + (sideslipDeg(s) >= 0 ? '+' : '') + Math.round(sideslipDeg(s)) + '° Q/E RUDDER · V COWL · C CHASE', 512, 626);
+  ctx.fillText('BINGO ' + Math.round(bingoMinutes(s)) + ' MIN · HEAT ' + Math.round(s.heat) + '% · STALL +' + stallMarginKt(s) + 'KT · SLIP ' + (sideslipDeg(s) >= 0 ? '+' : '') + Math.round(sideslipDeg(s)) + '° Q/E RUDDER · V COWL · C CHASE', 512, 626);
   // the pilot in the seat: yoke canted with the bank, gloved hands working
   const yokeTilt = clamp(s.bank, -0.7, 0.7);
   ctx.strokeStyle = '#3a2c22'; ctx.lineWidth = 13; ctx.lineCap = 'round';
@@ -502,7 +503,7 @@ function drawCockpit(ctx, t, s) {
   ctx.restore();
   const hand = (hx, hy, ang) => {
     ctx.save(); ctx.translate(hx, hy); ctx.rotate(ang);
-    ctx.beginPath(); ctx.ellipse(0, 0, 21, 16, 0, 0, Math.PI * 2);
+    ctx.beginPath(); ctx.ellipse(0, 0, 18, 14, 0, 0, Math.PI * 2);
     ctx.fillStyle = '#8a4b2a'; ctx.fill();                    // glove
     ctx.strokeStyle = '#5d341e'; ctx.lineWidth = 2.4; ctx.stroke();
     ctx.strokeStyle = '#6e3d20'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
@@ -513,13 +514,18 @@ function drawCockpit(ctx, t, s) {
     ctx.restore();
   };
   // left forearm rising from below frame to the yoke grip
-  ctx.strokeStyle = '#17708c'; ctx.lineWidth = 30; ctx.lineCap = 'round';
+  ctx.strokeStyle = '#17708c'; ctx.lineWidth = 22; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(398, 648);
   ctx.quadraticCurveTo(428, 612, 458 + Math.sin(yokeTilt) * -20, 568); ctx.stroke();
   hand(456 + Math.sin(yokeTilt) * -22, 564, yokeTilt);
   // right forearm across to the throttle lever, hand on the knob
-  ctx.strokeStyle = '#14607c'; ctx.lineWidth = 28;
+  ctx.strokeStyle = '#14607c'; ctx.lineWidth = 20;
   ctx.beginPath(); ctx.moveTo(1010, 648);
   ctx.quadraticCurveTo(968, 612, 936, leverY + 16); ctx.stroke();
   hand(930, leverY, 0.2);
+  // bottom systems strip redrawn over the arms so nothing is hidden
+  ctx.fillStyle = 'rgba(16,20,40,.92)'; ctx.beginPath(); ctx.roundRect(208, 610, 608, 26, 9); ctx.fill();
+  ctx.strokeStyle = '#c8a165'; ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.fillStyle = '#fdf6e0'; ctx.font = '800 15px system-ui, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('BINGO ' + Math.round(bingoMinutes(s)) + ' MIN · HEAT ' + Math.round(s.heat) + '% · STALL +' + stallMarginKt(s) + 'KT · SLIP ' + (sideslipDeg(s) >= 0 ? '+' : '') + Math.round(sideslipDeg(s)) + '° Q/E RUDDER · V COWL · C CHASE', 512, 628);
 }
