@@ -22,8 +22,9 @@ function chip(ctx, x, y, w, h, fill = 'rgba(20,17,38,.82)') {
 function drawHud(ctx, s, t) {
   // title + mission, top-left, one block
   shadowText(ctx, 'SUNSPILL', 26, 44, 34, '#ffe9b0');
-  shadowText(ctx, 'LAST LIGHT MAIL · RING ' + s.rings + '/3 · PAY 2,400 CR · LIGHT ' +
-    s.campaign.lightsLit + '/' + ISLAND_LIGHTS.length, 28, 70, 16, '#fdf6e0');
+  const stage = currentStage(s);
+  shadowText(ctx, 'LAST LIGHT MAIL · STAGE ' + stage.n + '/5 ' + stage.label + ' ' + stage.pay,
+    28, 70, 16, '#fdf6e0');
   // depth ribbon, inside the title block: the whole campaign in one line
   shadowText(ctx, ISLAND_LIGHTS.length + ' LIGHTS × ' + SKIES.length + ' SKIES × ' +
     AIRFRAMES.length + ' AIRFRAMES · ' + REFITS + ' REFITS · ' + FORKS.length +
@@ -38,10 +39,12 @@ function drawHud(ctx, s, t) {
   // giant altitude, right — clear of the storm card below it
   shadowText(ctx, formatCr(Math.round(s.alt)), 998, 84, 58, '#ffffff', 'right');
   shadowText(ctx, 'FT · RWY 09 · ' + s.runwayDist.toFixed(1) + ' NM', 998, 112, 17, '#ffd24a', 'right');
-  gateLadder(s).forEach((gate, i) => {
-    shadowText(ctx, (i === 0 ? 'NEXT ' : 'THEN ') + gate.label + ' · ' +
-      gate.dist.toFixed(1) + ' NM · ' + gate.pay, 998, 136 + i * 23, 15.5,
-      i === 0 ? '#9fe8b0' : '#cfeef5', 'right');
+  stageList(s).forEach((g, i) => {
+    const mark = g.state === 'done' ? '✓' : (g.state === 'current' ? '▶' : '○');
+    shadowText(ctx, mark + g.n + ' ' + g.label + ' · ' + g.pay + ' / ' + g.loss,
+      998, 134 + i * 21, 15.5,
+      g.state === 'current' ? '#ffd24a' : (g.state === 'done' ? '#9fe8b0' : '#cfeef5'),
+      'right');
   });
   // heading tape, top-centre
   chip(ctx, 402, 16, 220, 44);
@@ -49,10 +52,12 @@ function drawHud(ctx, s, t) {
   text(ctx, 'HDG ' + String(hdg).padStart(3, '0') + '°', 512, 47, 25, '#ffe9b0', 'center');
   ctx.fillStyle = '#ffd24a';
   ctx.beginPath(); ctx.moveTo(512, 62); ctx.lineTo(503, 72); ctx.lineTo(521, 72); ctx.closePath(); ctx.fill();
+  drawSlipTurn(ctx, s);
   drawForkCard(ctx, s);
   if (s.checklistOpen) drawChecklistCard(ctx, s);
+  drawComboChip(ctx, s);
   drawInstrumentRow(ctx, s);
-  shadowText(ctx, 'W/S THROTTLE · A/D BANK · ↑↓ PITCH · F FLAPS · G FLOATS · SPACE DROP · 1/2 FORK · V COWL · L CHECKLIST · C CAMERA · M ATLAS',
+  shadowText(ctx, 'W/S THROTTLE · A/D BANK · Q/E RUDDER · ↑↓ PITCH · F FLAPS · G FLOATS · SPACE DROP · 1/2 FORK · V COWL · L CHECKLIST · C CAMERA · M ATLAS',
     512, 548, 13, 'rgba(253,246,224,.92)', 'center', 700);
   if (s.message) {
     chip(ctx, 292, 196, 440, 46, 'rgba(122,44,26,.9)');
@@ -96,8 +101,12 @@ function drawInstrumentRow(ctx, s) {
   ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(1024, y); ctx.stroke();
   const dials = [
     ['KNOTS', s.speed / 140, String(Math.round(s.speed)), '#ffd24a'],
-    ['ALT FT', s.alt / 4000, formatCr(Math.round(s.alt)), '#ffd24a'],
-    ['HEADING', s.heading / 360, String(Math.round(s.heading)).padStart(3, '0') + '°', '#9fe8b0'],
+    ['SLIP °', (sideslipDeg(s) + 14) / 28,
+      (sideslipDeg(s) >= 0 ? '+' : '') + Math.round(sideslipDeg(s)) + '°',
+      Math.abs(sideslipDeg(s)) > 9 ? '#ff6a4a' : '#7fd4e8'],
+    ['TURN °/S', (turnRateDegS(s) + 16) / 32,
+      (turnRateDegS(s) >= 0 ? '+' : '') + Math.round(turnRateDegS(s)),
+      '#9fe8b0'],
     ['THROTTLE', s.throttle, Math.round(s.throttle * 100) + '%', '#ffb37a'],
     ['FUEL', s.fuel / 100, Math.round(s.fuel) + '%', s.fuel < 25 ? '#ff6a4a' : '#9fe8b0'],
     ['HULL', s.hull / 100, Math.round(s.hull) + '%', s.hull < 50 ? '#ff6a4a' : '#7fd4e8'],
@@ -141,4 +150,47 @@ function drawChecklistCard(ctx, s) {
     text(ctx, (ok ? '✓ ' : '○ ') + short[i], ix, iy, 14.5,
       ok ? '#9fe8b0' : '#ffb37a', 'left', 800);
   });
+}
+
+function drawSlipTurn(ctx, s) {
+  // Slip ball in its curved tube + turn needle, flown with Q/E rudder.
+  chip(ctx, 402, 76, 220, 40, 'rgba(18,16,40,.85)');
+  const slip = sideslipDeg(s), turn = turnRateDegS(s);
+  ctx.strokeStyle = '#9fb6c9'; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.arc(512, 74, 62, Math.PI * 0.32, Math.PI * 0.68); ctx.stroke();
+  for (const dx of [-14, 14]) { // centre marks: ball between them = coordinated
+    ctx.beginPath(); ctx.moveTo(512 + dx, 100); ctx.lineTo(512 + dx, 112); ctx.stroke();
+  }
+  const bx = 512 + clamp(slip, -14, 14) * 3.4;
+  ctx.beginPath(); ctx.arc(bx, 106 - Math.abs(slip) * 0.32, 8, 0, Math.PI * 2);
+  ctx.fillStyle = Math.abs(slip) > 9 ? '#ff6a4a' : '#ffd24a'; ctx.fill();
+  ctx.strokeStyle = '#241c2e'; ctx.lineWidth = 1.6; ctx.stroke();
+  // turn needle sweeping with the bank actually flown
+  ctx.strokeStyle = '#9fe8b0'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(512, 92);
+  ctx.lineTo(512 + clamp(turn, -16, 16) * 4.6, 84); ctx.stroke();
+  text(ctx, 'SLIP ' + (slip >= 0 ? '+' : '') + Math.round(slip) + '°', 416, 104, 13.5,
+    Math.abs(slip) > 9 ? '#ff9a7a' : '#cfeef5', 'left', 800);
+  text(ctx, 'TURN ' + (turn >= 0 ? '+' : '') + Math.round(turn) + '°/S', 608, 104, 13.5,
+    '#9fe8b0', 'right', 800);
+}
+
+function drawComboChip(ctx, s) {
+  // The clean-flight chain: gold links, banked bonus, fading timer bar.
+  const x = 24, y = 330, w = 384, h = 46;
+  chip(ctx, x, y, w, h, s.combo >= 2 ? 'rgba(92,58,10,.92)' : 'rgba(18,16,40,.85)');
+  if (s.combo >= 1) {
+    for (let i = 0; i < Math.min(6, s.combo); i++) {
+      ctx.beginPath(); ctx.ellipse(x + 26 + i * 22, y + 19, 10, 7, i % 2 ? 0.6 : -0.6, 0, Math.PI * 2);
+      ctx.strokeStyle = '#ffd24a'; ctx.lineWidth = 3.4; ctx.stroke();
+    }
+    text(ctx, 'COMBO ×' + s.combo + ' · +' + formatCr(s.comboBonus) + ' BANKED · FADES ' +
+      Math.ceil(s.comboTimer) + 'S', x + w - 14, y + 25, 15.5, '#ffe9b0', 'right');
+    ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(x + 14, y + h - 9, w - 28, 5);
+    ctx.fillStyle = '#ffd24a';
+    ctx.fillRect(x + 14, y + h - 9, (w - 28) * clamp(s.comboTimer / COMBO_WINDOW_SEC, 0, 1), 5);
+  } else {
+    text(ctx, 'COMBO ×0 — RING · MAIL · FORK · LAND CLEAN TO CHAIN +25%/LINK',
+      x + w / 2, y + 29, 13.5, '#cfeef5', 'center', 700);
+  }
 }

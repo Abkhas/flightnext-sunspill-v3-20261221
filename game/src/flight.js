@@ -30,6 +30,9 @@ function stepFlight(s, keys, dt) {
   const pitchTarget = (keys.has('arrowup') ? 0.55 : 0) + (keys.has('arrowdown') ? -0.55 : 0);
   s.pitch = lerp(s.pitch, pitchTarget, dt * 2.6 * authority);
   s.heading = (s.heading + s.bank * 26 * dt + 360) % 360;
+  // Q/E rudder trim: centre the slip ball or skid and bleed speed
+  if (keys.has('q')) s.rudder = clamp(s.rudder - dt * 1.6, -1, 1);
+  if (keys.has('e')) s.rudder = clamp(s.rudder + dt * 1.6, -1, 1);
   // energy: throttle pushes, pitch and bank and flaps drag
   const drag = 34 + Math.abs(s.bank) * 16 + (s.flaps ? 13 : 0) + (s.gear ? 4 : 0) + (s.cowl ? 7 : 0);
   const thrust = s.throttle * 118;
@@ -44,10 +47,13 @@ function stepFlight(s, keys, dt) {
   // rings ahead: fly through centred and level to bank the bonus
   s.ringDist -= dt * s.speed / 3600;
   if (s.ringDist <= 0) {
-    if (Math.abs(s.bank) < 0.4 && s.speed > 60) {
+    if (Math.abs(s.bank) < 0.4 && s.speed > 60 && Math.abs(s.slip) < 9) {
       s.rings = Math.min(3, s.rings + 1); s.score += 1200;
-      say(s, 'SUN RING ' + s.rings + ' OF 3 · +1,200'); recordEvent(s, 'ring', 'SUN RING ' + s.rings);
-    } else say(s, 'RING MISSED — BANK LEVEL THROUGH THE GOLD');
+      const bonus = awardCombo(s, 1200, 'RING');
+      say(s, 'SUN RING ' + s.rings + ' OF 3 · +1,200' + (bonus ? ' · COMBO ×' + s.combo + ' +' + bonus : ''));
+      recordEvent(s, 'ring', 'SUN RING ' + s.rings);
+    } else { breakCombo(s, 'RING MISSED'); s.score = Math.max(0, s.score - 400);
+      say(s, 'RING MISSED −400 — BANK LEVEL, BALL CENTRED'); }
     s.ringDist = 0.45;
   }
   s.runwayDist = Math.max(0, s.runwayDist - dt * s.speed / 7200);
@@ -62,6 +68,7 @@ function stepFlight(s, keys, dt) {
     const touch = touchdown(s);
     if (touch.landed) {
       s.landed = true; s.screen = 'debrief'; splashDown();
+      awardCombo(s, 2400, 'LANDING');
     } else {
       s.hull = Math.max(0, s.hull - touch.hullLoss);
       say(s, touch.cause); warningBuzz();
@@ -84,6 +91,7 @@ function chooseFork(s, n) {
     s.alt = clamp(s.alt + fork.slow.gainFt * 0.5, 0, 5200);
     say(s, 'SUN LANE — +' + fork.slow.gainFt + ' FT, −' + formatCr(fork.slow.payCr) + ' CR LATE');
   }
+  awardCombo(s, 650, 'FORK');
   recordEvent(s, 'fork', n === 1 ? 'THREADED THE STORM GATE' : 'RODE THE SUN LANE');
   s.forkIndex += 1;
 }
@@ -91,7 +99,8 @@ function chooseFork(s, n) {
 function dropMail(s) {
   if (s.mailDropped) { say(s, 'MAIL ALREADY AWAY'); return; }
   s.mailDropped = true; s.score += 900;
-  say(s, 'MAIL AWAY — HARBOUR CIRCLE, +900');
+  const bonus = awardCombo(s, 900, 'MAIL');
+  say(s, 'MAIL AWAY — HARBOUR CIRCLE, +900' + (bonus ? ' · COMBO ×' + s.combo + ' +' + bonus : ''));
 }
 
 

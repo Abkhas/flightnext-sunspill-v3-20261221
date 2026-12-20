@@ -3,6 +3,7 @@
 const CONTROL_MAP = [
   ['W / S', 'throttle up / down'],
   ['A / D', 'bank left / right'],
+  ['Q / E', 'rudder trim — centre the slip ball'],
   ['↑ / ↓', 'pitch climb / sink'],
   ['F', 'flaps'],
   ['G', 'floats down / up'],

@@ -242,7 +242,7 @@ function gauge(ctx, x, y, r, frac, label, value, color) {
 function drawCockpit(ctx, t, s) {
   // Windshield world first, then the lit panel the pilot's hands live on.
   drawSky(ctx, t, 0.55); drawIslands(ctx, t); drawSea(ctx, t);
-  drawRingsAndRunway(ctx, t, s);
+  drawRingsAndRunway(ctx, t, s); drawStageFlags(ctx, t, s);
   drawRivalPlane(ctx, 700, 300 + Math.sin(t * 1.8) * 5, 0.62, -0.16, t);
   // glareshield + panel
   ctx.beginPath();
@@ -265,7 +265,7 @@ function drawCockpit(ctx, t, s) {
   gauge(ctx, 300, 520, 52, s.speed / 140, 'KNOTS', String(Math.round(s.speed)), '#ffd24a');
   gauge(ctx, 430, 512, 56, 0.5 + s.pitch * 0.5, 'ATTITUDE', s.pitch >= 0 ? 'CLIMB' : 'SINK', '#7fd4e8');
   gauge(ctx, 562, 520, 52, s.alt / 4000, 'ALT FT', formatCr(Math.round(s.alt)), '#ffd24a');
-  gauge(ctx, 682, 520, 52, s.heading / 360, 'HEADING', String(Math.round(s.heading)).padStart(3, '0') + '°', '#9fe8b0');
+  gauge(ctx, 682, 520, 52, (turnRateDegS(s) + 16) / 32, 'TURN °/S', (turnRateDegS(s) >= 0 ? '+' : '') + Math.round(turnRateDegS(s)), '#9fe8b0');
   gauge(ctx, 190, 540, 44, s.fuel / 100, 'FUEL', Math.round(s.fuel) + '%', s.fuel < 25 ? '#ff6a4a' : '#9fe8b0');
   gauge(ctx, 800, 540, 44, s.hull / 100, 'HULL', Math.round(s.hull) + '%', s.hull < 50 ? '#ff6a4a' : '#7fd4e8');
   // throttle quadrant with the pilot's lever, flaps + floats lamps
@@ -304,7 +304,9 @@ function drawCockpit(ctx, t, s) {
   ctx.beginPath(); ctx.roundRect(322, 414, 380, 40, 10); ctx.fill();
   ctx.strokeStyle = '#c8a165'; ctx.lineWidth = 2; ctx.stroke();
   ctx.fillStyle = '#ffe9b0'; ctx.font = '800 19px system-ui, sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText('RWY 09 PONTOON · ' + s.runwayDist.toFixed(1) + ' NM · SABLE-9 AHEAD · CHECKLIST ' + checklistDone(s) + '/6', 512, 440);
+  const stg = currentStage(s);
+  ctx.fillText('STAGE ' + stg.n + '/5 ' + stg.label + ' ' + stg.pay + ' · COMBO ×' + s.combo +
+    ' +' + formatCr(s.comboBonus) + ' · CHECKLIST ' + checklistDone(s) + '/6', 512, 440);
   ctx.fillStyle = '#fdf6e0'; ctx.font = '700 15px system-ui, sans-serif';
-  ctx.fillText('BINGO ' + Math.round(bingoMinutes(s)) + ' MIN · STALL +' + stallMarginKt(s) + 'KT · V COWL · L CHECKLIST · C CHASE CAM', 512, 626);
+  ctx.fillText('BINGO ' + Math.round(bingoMinutes(s)) + ' MIN · STALL +' + stallMarginKt(s) + 'KT · SLIP ' + (sideslipDeg(s) >= 0 ? '+' : '') + Math.round(sideslipDeg(s)) + '° Q/E RUDDER · V COWL · C CHASE', 512, 626);
 }

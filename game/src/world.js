@@ -361,3 +361,51 @@ function drawGulls(ctx, t) {
     ctx.fillStyle = '#fdf6e0'; ctx.fill();
   }
 }
+
+// Numbered stage pennants planted on the physical gates themselves:
+// lighthouse (1 climb), sun ring (2), harbour mail circle (3), the
+// Grey Wall edge (4 fork), pontoon threshold (5 land). Done = green,
+// current = pulsing gold, locked = slate. The ladder prices each one.
+function drawStageFlags(ctx, t, s) {
+  const stages = stageList(s);
+  const spots = [[352, 138], [596, 214], [176, 452], [648, 250], [618, 340]];
+  // harbour mail circle on the water: stage 3's physical target
+  ctx.beginPath(); ctx.ellipse(318, 508, 74, 17, 0, 0, Math.PI * 2);
+  ctx.strokeStyle = stages[2].state === 'done' ? '#9fe8b0' : '#ffd24a';
+  ctx.lineWidth = 4; ctx.setLineDash([14, 8]); ctx.lineDashOffset = -t * 30;
+  ctx.stroke(); ctx.setLineDash([]);
+  ctx.beginPath(); ctx.ellipse(318, 508, 30, 8, 0, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(253,246,224,.85)'; ctx.lineWidth = 2.4; ctx.stroke();
+  stages.forEach((g, i) => {
+    const [x, y] = spots[i];
+    const pulse = g.state === 'current' ? 1 + Math.sin(t * 4.5) * 0.12 : 1;
+    const col = g.state === 'done' ? '#2e9e5b' : (g.state === 'current' ? '#ffd24a' : '#8fa6bc');
+    ctx.strokeStyle = '#2c2418'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x, y + 44); ctx.lineTo(x, y); ctx.stroke();
+    ctx.save(); ctx.translate(x, y); ctx.scale(pulse, pulse);
+    ctx.beginPath();
+    ctx.moveTo(0, 0); ctx.lineTo(46, 11); ctx.lineTo(0, 24); ctx.closePath();
+    ctx.fillStyle = col; ctx.fill();
+    ctx.strokeStyle = 'rgba(36,28,46,.7)'; ctx.lineWidth = 1.8; ctx.stroke();
+    ctx.fillStyle = g.state === 'current' ? '#241c2e' : '#fdf6e0'; ctx.font = '800 16px system-ui, sans-serif';
+    ctx.textAlign = 'left'; ctx.fillText(g.state === 'done' ? '✓' : String(g.n), 7, 18);
+    ctx.restore();
+  });
+}
+
+// Slipstream ribbons off both wingtips: they stream straight when the
+// ball is centred and bend sideways, hard, when the plane skids.
+function drawSlipRibbons(ctx, t, s) {
+  const bend = clamp(sideslipDeg(s), -14, 14) * 7;
+  for (const side of [-1, 1]) {
+    const x0 = 452 + side * 212, y0 = 416 + side * s.bank * -60;
+    for (let k = 0; k < 3; k++) {
+      ctx.beginPath(); ctx.moveTo(x0, y0 + k * 7);
+      ctx.quadraticCurveTo(x0 - side * 34 + bend * 0.5, y0 + 26 + k * 8,
+        x0 - side * 58 + bend + Math.sin(t * 6 + k + side) * 6, y0 + 62 + k * 10);
+      ctx.strokeStyle = Math.abs(sideslipDeg(s)) > 9
+        ? 'rgba(255,106,74,.9)' : 'rgba(159,232,176,.85)';
+      ctx.lineWidth = 3.2 - k * 0.7; ctx.lineCap = 'round'; ctx.stroke();
+    }
+  }
+}

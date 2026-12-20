@@ -10,9 +10,11 @@ const shot = new URLSearchParams(location.search).get('shot');
 function poseForShot(n) {
   // Deterministic live moments at 30–50% of a sortie, never a cold menu.
   state.t = 7.3; state.checklistOpen = true;
-  if (n === '2') { state.camera = 'cockpit'; state.speed = 64; state.alt = 620; state.throttle = 0.38; state.flaps = true; state.pitch = -0.12; state.heat = 88; state.cowl = true; state.fuel = 41; state.mailDropped = true; }
+  state.combo = 3; state.comboBest = 3; state.comboTimer = 8.4; state.comboBonus = 600;
+  state.slip = -4; state.rudder = 0.3;
+  if (n === '2') { state.combo = 4; state.comboTimer = 6.2; state.comboBonus = 1_050; state.slip = 6; state.camera = 'cockpit'; state.speed = 64; state.alt = 620; state.throttle = 0.38; state.flaps = true; state.pitch = -0.12; state.heat = 88; state.cowl = true; state.fuel = 41; state.mailDropped = true; }
   if (n === '3') { state.screen = 'turnaround'; state.hull = 64; state.fuel = 31; state.rings = 3; state.heat = 91; state.gPeak = 2.9; }
-  if (n === '4') { state.screen = 'atlas'; state.speed = 63; state.hull = 86; state.fuel = 44; state.rings = 3; state.landed = true; state.rival.dist = -0.29; }
+  if (n === '4') { state.comboBest = 5; state.comboBonus = 1_875; state.screen = 'atlas'; state.speed = 63; state.hull = 86; state.fuel = 44; state.rings = 3; state.landed = true; state.rival.dist = -0.29; }
 }
 
 function drawChase(s) {
@@ -21,6 +23,7 @@ function drawChase(s) {
   drawIslands(ctx, s.t);
   drawSea(ctx, s.t);
   drawRingsAndRunway(ctx, s.t, s);
+  drawStageFlags(ctx, s.t, s);
   drawHarbourJetty(ctx, s.t);
   drawGulls(ctx, s.t);
   // rival ahead-right, labelled, racing us to the light
@@ -33,6 +36,7 @@ function drawChase(s) {
   ctx.fillStyle = 'rgba(8,34,52,.42)'; ctx.fill();
   const low = s.alt < 300;
   drawHeroPlane(ctx, low ? 452 : 452, low ? 448 : 420, low ? 0.8 : 0.68, s.bank, s.t, { spray: low });
+  if (!low) drawSlipRibbons(ctx, s.t, s);
   if (s.storm >= 1) drawRainOverlay(ctx, s.t);
   drawHud(ctx, s, s.t);
 }

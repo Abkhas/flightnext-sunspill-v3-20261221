@@ -1,6 +1,7 @@
 // In-flight systems: bingo fuel, engine heat, G-load, stall margin,
-// gate ladder and the pre-landing checklist. Every readout is computed
-// from the live flight state — nothing here is painted on.
+// five staged sortie goals, a decaying clean-flight combo, sideslip and
+// turn-rate instruments, gate ladder and the pre-landing checklist.
+// Every readout is computed from the live flight state — nothing painted on.
 
 const BINGO_RESERVE_MIN = 30;   // minutes of fuel that must remain at the pontoon
 const HEAT_REDLINE = 92;        // % cylinder-head heat: overtemp above this
@@ -14,6 +15,12 @@ function initSystems(s) {
   s.gPeak = 1.0;
   s.checklistOpen = false;      // L toggles the checklist card in chase cam
   s.gatesCleared = 0;
+  s.rudder = 0;                 // Q/E rudder trim, -1..1: centres the slip ball
+  s.slip = -4;                  // degrees of sideslip, flown not drawn
+  s.combo = 0;                  // clean-flight chain: ring/mail/fork/landing
+  s.comboTimer = 0;           // seconds before the chain fades to zero
+  s.comboBest = 0;
+  s.comboBonus = 0;           // bonus banked by the chain so far
   return s;
 }
 
@@ -63,9 +70,64 @@ function stepSystems(s, dt) {
   s.gPeak = Math.max(s.gPeak, g);
   if (g > G_LIMIT) {
     s.hull = clamp(s.hull - dt * (g - G_LIMIT) * 6, 0, 100);
+    breakCombo(s, 'OVER-G');
     if (!s.message) say(s, 'OVER-G ' + g.toFixed(1) + ' — EASE THE BANK');
   }
+  // Sideslip: bank without rudder skids the nose out; Q/E trim centres
+  // the ball. Slip past 9 degrees drags speed off and breaks the chain.
+  const slipTarget = clamp(s.bank * 14 - s.rudder * 9 + Math.sin(s.t * 0.7) * 1.2, -14, 14);
+  s.slip = lerp(s.slip, slipTarget, dt * 2.4);
+  if (Math.abs(s.slip) > 9) {
+    s.speed = clamp(s.speed - dt * 3.2, 38, 138);
+    breakCombo(s, 'SKID');
+  }
+  // Combo decay: the chain pays only while you keep flying clean.
+  if (s.combo > 0) {
+    s.comboTimer -= dt;
+    if (s.comboTimer <= 0) { s.combo = 0; s.comboTimer = 0; say(s, 'COMBO FADED — FLY CLEAN TO REBUILD'); }
+  }
 }
+
+// Turn rate in degrees per second, from the bank actually flown.
+function turnRateDegS(s) { return s.bank * 26; }
+function sideslipDeg(s) { return s.slip; }
+
+// Clean-flight combo: each clean feat extends the chain and pays a
+// growing bonus (25% per link); a miss, skid or over-G breaks it.
+const COMBO_WINDOW_SEC = 12;
+function awardCombo(s, basePay, label) {
+  s.combo = Math.min(9, s.combo + 1);
+  s.comboBest = Math.max(s.comboBest, s.combo);
+  s.comboTimer = COMBO_WINDOW_SEC;
+  const bonus = Math.round(basePay * 0.25 * (s.combo - 1));
+  s.comboBonus += bonus;
+  s.score += bonus;
+  return bonus;
+}
+function breakCombo(s, why) {
+  if (s.combo >= 2) say(s, 'COMBO ×' + s.combo + ' BROKEN — ' + why);
+  s.combo = 0; s.comboTimer = 0;
+}
+
+// Five staged sortie goals, each a physical gate in the scene with its
+// reward and its loss. State is read off the live flight, in order.
+function stageList(s) {
+  const fork = FORKS[s.forkIndex % FORKS.length];
+  const raw = [
+    ['CLIMB OUT', '+600', '−300', s.alt > 1200 || s.rings >= 1 || s.mailDropped],
+    ['RING ' + Math.min(3, s.rings + 1) + '/3', '+1,200', 'MISS −400', s.rings >= 3],
+    ['MAIL DROP', '+900', '−600', s.mailDropped],
+    ['FORK', 'SAVE ' + fork.fast.saveSec + 'S', '−' + formatCr(fork.slow.payCr) + ' CR', s.forkChoice !== 0],
+    ['LAND RWY 09', '+2,400', 'HULL', s.landed],
+  ];
+  let current = raw.findIndex((r) => !r[3]);
+  if (current < 0) current = raw.length - 1;
+  return raw.map(([label, pay, loss, done], i) => ({
+    n: i + 1, label, pay, loss, done,
+    state: done ? 'done' : (i === current ? 'current' : 'locked'),
+  }));
+}
+function currentStage(s) { return stageList(s).find((g) => g.state === 'current') || stageList(s)[4]; }
 
 // The gate ladder: next three gates with distance and pay, from live
 // ring/runway distances and the priced fork ahead.

@@ -76,7 +76,8 @@ function drawAtlas(ctx, t, s) {
   text(ctx, 'EMBERLIGHT ATLAS', 46, 62, 36, '#ffe9b0');
   text(ctx, ISLAND_LIGHTS.length + ' island lights · ' + formatCr(SORTIES) + ' sorties · ' +
     SKIES.length + ' skies · ' + AIRFRAMES.length + ' airframes', 46, 92, 19, '#cfeef5', 'left', 700);
-  text(ctx, 'GATE LADDER 3 · CHECKLIST 6 · BINGO ' + BINGO_RESERVE_MIN +
+  text(ctx, 'STAGES 5 · COMBO BEST ×' + s.comboBest + ' +' + formatCr(s.comboBonus) +
+    ' · CHECKLIST 6 · BINGO ' + BINGO_RESERVE_MIN +
     ' MIN · HEAT REDLINE ' + HEAT_REDLINE + '% · G-LIMIT ' + G_LIMIT, 46, 120, 16, '#9fe8b0', 'left', 700);
   // campaign strip: lights lit, skies charted, medals earned, debrief grade
   const prog = campaignProgress(s.campaign);
