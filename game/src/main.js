@@ -9,7 +9,7 @@ const shot = new URLSearchParams(location.search).get('shot');
 
 function poseForShot(n) {
   // Deterministic live moments at 30–50% of a sortie, never a cold menu.
-  state.t = 7.3; state.checklistOpen = true;
+  state.t = 7.3; state.checklistOpen = false; state.bank = -0.24; state.rings = 2;
   state.combo = 3; state.comboBest = 3; state.comboTimer = 8.4; state.comboBonus = 600;
   state.slip = -4; state.rudder = 0.3;
   // cover stakes: bingo fuel, hot engine, bent hull — decisions, not chrome
@@ -25,26 +25,27 @@ function poseForShot(n) {
 }
 
 function drawChase(s) {
-  drawSky(ctx, s.t, s.storm);
-  drawBirds(ctx, s.t);
-  drawIslands(ctx, s.t);
-  drawSea(ctx, s.t);
-  drawRingsAndRunway(ctx, s.t, s);
-  drawStageFlags(ctx, s.t, s);
-  drawHarbourJetty(ctx, s.t);
-  drawGulls(ctx, s.t);
-  // rival ahead-right, labelled, racing us to the light
-  const rx = 726 + Math.sin(s.t * 0.9) * 10, ry = 262 + Math.sin(s.t * 1.9) * 6;
-  drawRivalPlane(ctx, rx, ry, 0.6, -0.2, s.t);
-  chip(ctx, rx - 96, ry + 42, 192, 34, 'rgba(90,22,22,.88)');
-  text(ctx, 'SABLE-9 · ' + s.rivalDist.toFixed(1) + ' NM · +' + Math.round(s.rivalDist * 140) + 'S', rx, ry + 65, 15.5, '#ffd9d0', 'center');
-  // hero plane shadow racing over the glitter
-  ctx.beginPath(); ctx.ellipse(462, 560, 150, 15, -0.04, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(8,34,52,.42)'; ctx.fill();
+  // CHASE VIEW: camera behind/above the aircraft over real terrain —
+  // ring and pontoon runway ahead, sun lane left, Grey Wall right.
+  drawChaseWorld(ctx, s.t, s);
+  // rival threading the storm gate ahead-right
+  const rx = 806 + Math.sin(s.t * 0.9) * 8, ry = 262 + Math.sin(s.t * 1.9) * 5;
+  drawRivalPlane(ctx, rx, ry, 0.52, -0.22, s.t);
+  // hero large in frame, banked toward the sun lane, prop wash + spray
   const low = s.alt < 300;
-  drawHeroPlane(ctx, low ? 452 : 452, low ? 448 : 420, low ? 0.8 : 0.68, s.bank, s.t, { spray: low });
-  if (!low) drawSlipRibbons(ctx, s.t, s);
-  if (s.storm >= 1) drawRainOverlay(ctx, s.t);
+  const hx = 478, hy = low ? 462 : 430, hs = low ? 0.94 : 0.9;
+  // prop-wash arcs streaming past the tail toward camera
+  ctx.strokeStyle = 'rgba(240,252,252,.4)'; ctx.lineCap = 'round';
+  for (let i = 0; i < 4; i++) {
+    const p = ((s.t * 0.8 + i / 4) % 1);
+    ctx.lineWidth = 3 - p * 1.6;
+    ctx.beginPath();
+    ctx.ellipse(hx, hy - 96 + p * 210, 60 + p * 190, 12 + p * 30, 0, Math.PI * 0.12, Math.PI * 0.88);
+    ctx.stroke();
+  }
+  drawHeroPlane(ctx, hx, hy, hs, s.bank, s.t, { spray: true });
+  drawSlipRibbons(ctx, s.t, s, hx, hy, hs);
+  if (s.storm >= 1.6) drawRainOverlay(ctx, s.t);
   drawHud(ctx, s, s.t);
 }
 

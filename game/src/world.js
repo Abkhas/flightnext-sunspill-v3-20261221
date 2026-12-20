@@ -214,6 +214,10 @@ function drawStormWall(ctx, t, storm) {
     ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 9, y + 22); ctx.stroke();
   }
   // lightning, alive but never strobing the cover
+  ctx.setLineDash([14, 10]); ctx.lineDashOffset = t * 30;
+  ctx.beginPath(); ctx.arc(812, 262, 60, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(255,138,92,.95)'; ctx.lineWidth = 5; ctx.stroke();
+  ctx.setLineDash([]);
   const flash = Math.sin(t * 2.3) > 0.93;
   ctx.strokeStyle = flash ? '#fff6c8' : 'rgba(255,240,180,.75)';
   ctx.lineWidth = 3; ctx.lineJoin = 'round';
@@ -395,10 +399,10 @@ function drawStageFlags(ctx, t, s) {
 
 // Slipstream ribbons off both wingtips: they stream straight when the
 // ball is centred and bend sideways, hard, when the plane skids.
-function drawSlipRibbons(ctx, t, s) {
+function drawSlipRibbons(ctx, t, s, cx = 452, cy = 420, hs = 0.68) {
   const bend = clamp(sideslipDeg(s), -14, 14) * 7;
   for (const side of [-1, 1]) {
-    const x0 = 452 + side * 212, y0 = 416 + side * s.bank * -60;
+    const x0 = cx + side * 312 * hs, y0 = cy - 4 + side * s.bank * -300 * hs;
     for (let k = 0; k < 3; k++) {
       ctx.beginPath(); ctx.moveTo(x0, y0 + k * 7);
       ctx.quadraticCurveTo(x0 - side * 34 + bend * 0.5, y0 + 26 + k * 8,
@@ -407,5 +411,230 @@ function drawSlipRibbons(ctx, t, s) {
         ? 'rgba(255,106,74,.9)' : 'rgba(159,232,176,.85)';
       ctx.lineWidth = 3.2 - k * 0.7; ctx.lineCap = 'round'; ctx.stroke();
     }
+  }
+}
+
+// ── CHASE VIEW (v4): camera behind/above the seaplane, terrain and water
+// in perspective receding to one vanishing point. Sun lane left, Grey
+// Wall right, ring + pontoon runway dead ahead. The decision is in the
+// world, not on cards: two lit flight paths diverge from the aircraft.
+function drawChaseWorld(ctx, t, s) {
+  const H = 312; // horizon
+  // sky to the horizon
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#1d2447'); g.addColorStop(0.42, '#54406e');
+  g.addColorStop(0.74, '#c65f6e'); g.addColorStop(1, '#ffb066');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 1024, H + 2);
+  ctx.fillStyle = 'rgba(255,244,214,.8)';
+  for (let i = 0; i < 34; i++) {
+    ctx.globalAlpha = 0.2 + seeded(i + 7) * 0.55;
+    ctx.fillRect(seeded(i) * 640, seeded(i + 90) * 96, 2, 2);
+  }
+  ctx.globalAlpha = 1;
+  // sun low over the left water — the sun lane's destination
+  const sx = 230, sy = 254;
+  const halo = ctx.createRadialGradient(sx, sy, 8, sx, sy, 250);
+  halo.addColorStop(0, 'rgba(255,230,160,.95)');
+  halo.addColorStop(0.3, 'rgba(255,178,92,.42)');
+  halo.addColorStop(1, 'rgba(255,150,80,0)');
+  ctx.fillStyle = halo; ctx.fillRect(sx - 260, sy - 260, 520, 520);
+  ctx.beginPath(); ctx.arc(sx, sy, 40, 0, Math.PI * 2);
+  ctx.fillStyle = '#ffeec0'; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,190,90,.9)'; ctx.lineWidth = 3; ctx.stroke();
+  cloudPuff(ctx, 150 + Math.sin(t * 0.2) * 7, 104, 150, 'rgba(255,205,165,.8)', 'rgba(146,90,116,.6)');
+  cloudPuff(ctx, 452 + Math.sin(t * 0.16 + 2) * 8, 70, 168, 'rgba(255,196,158,.75)', 'rgba(130,84,112,.58)');
+  cloudPuff(ctx, 330, 168, 150, 'rgba(255,180,130,.62)', 'rgba(150,88,104,.55)');
+  // distant island ridge across the horizon, channel gap at centre
+  ctx.fillStyle = 'rgba(70,58,104,.85)';
+  ctx.beginPath(); ctx.moveTo(0, H);
+  for (let x = 0; x <= 470; x += 34) ctx.lineTo(x, H - 14 - seeded(x * 0.13 + 3) * 44);
+  ctx.lineTo(500, H); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(1024, H);
+  for (let x = 1024; x >= 640; x -= 34) ctx.lineTo(x, H - 12 - seeded(x * 0.11 + 8) * 40);
+  ctx.lineTo(612, H); ctx.closePath(); ctx.fill();
+  // ── sea in perspective ──
+  const sea = ctx.createLinearGradient(0, H, 0, 640);
+  sea.addColorStop(0, '#e8906a'); sea.addColorStop(0.16, '#2f8fa8');
+  sea.addColorStop(0.5, '#146a88'); sea.addColorStop(1, '#0a3d5c');
+  ctx.fillStyle = sea; ctx.fillRect(0, H, 1024, 640 - H);
+  // sun glitter lane converging on the sun
+  for (let i = 0; i < 120; i++) {
+    const p = seeded(i + 200), y = H + 4 + p * p * 316;
+    const cxLane = lerp(sx + 30, 300, p), spread = 16 + p * 190;
+    const x = cxLane + (seeded(i + 300) - 0.5) * spread * 2 + Math.sin(t * 2 + i) * 3;
+    ctx.fillStyle = `rgba(255,${190 + Math.floor(seeded(i) * 50)},110,${0.3 + seeded(i + 5) * 0.5})`;
+    ctx.fillRect(x, y, 5 + p * 26 * seeded(i + 400), 2 + p * 2);
+  }
+  // wave streaks rushing toward camera (perspective rows)
+  ctx.strokeStyle = 'rgba(210,244,246,.5)'; ctx.lineCap = 'round';
+  for (let i = 0; i < 22; i++) {
+    const p = ((i / 22) + (t * 0.05) % (1 / 22)) % 1;
+    const y = H + 6 + p * p * 318, w = 14 + p * 120;
+    ctx.lineWidth = 1.2 + p * 2.6;
+    for (let j = 0; j < 5; j++) {
+      const x = ((seeded(i * 9 + j) * 1150 + t * 18 * (j % 2 ? 1 : -1)) % 1150) - 60;
+      ctx.globalAlpha = 0.1 + p * 0.38;
+      ctx.beginPath(); ctx.moveTo(x - w / 2, y);
+      ctx.quadraticCurveTo(x, y - 3 - p * 5, x + w / 2, y); ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = 1;
+  // ── archipelago headlands flanking the channel, near to far ──
+  const headland = (pts, top, bot) => {
+    ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+    for (const [x, y] of pts.slice(1)) ctx.lineTo(x, y);
+    ctx.closePath();
+    const hg = ctx.createLinearGradient(0, H, 0, 640);
+    hg.addColorStop(0, top); hg.addColorStop(1, bot);
+    ctx.fillStyle = hg; ctx.fill();
+  };
+  headland([[0, 640], [0, 452], [120, 404], [268, 362], [408, 334], [478, H + 6], [430, 640]], '#3f7d5c', '#173f33');
+  headland([[1024, 640], [1024, 428], [906, 384], [782, 350], [676, 330], [624, H + 6], [700, 640]], '#2c5a52', '#122f38');
+  // village lights + palms on both shores, shrinking with distance
+  for (let i = 0; i < 26; i++) {
+    const p = seeded(i + 30);
+    ctx.fillStyle = 'rgba(255,226,160,.95)';
+    ctx.fillRect(lerp(452, 26, p) + seeded(i) * 30, lerp(H + 16, 560, p * p), 2 + p * 3, 2 + p * 3);
+    ctx.fillRect(lerp(648, 986, p) - seeded(i + 4) * 30, lerp(H + 14, 540, p * p), 2 + p * 3, 2 + p * 3);
+  }
+  for (let i = 0; i < 7; i++) {
+    const p = i / 7;
+    drawPalm(ctx, lerp(420, 44, p), lerp(H + 26, 540, p * p), lerp(14, 52, p), t);
+    drawPalm(ctx, lerp(684, 972, p), lerp(H + 22, 520, p * p), lerp(12, 46, p), t);
+  }
+  ctx.save(); ctx.translate(88, 512); ctx.scale(0.78, 0.78); ctx.translate(-88, -512);
+  drawLighthouse(ctx, 88, 512, t); ctx.restore();
+  // tree-canopy texture on both headlands so shores read as terrain
+  for (let i = 0; i < 46; i++) {
+    const p = seeded(i + 120);
+    ctx.beginPath();
+    ctx.ellipse(lerp(440, 30, p) + seeded(i) * 36, lerp(H + 20, 586, p * p),
+      lerp(7, 26, p), lerp(4, 13, p), 0, 0, Math.PI * 2);
+    ctx.fillStyle = i % 2 ? 'rgba(24,74,52,.55)' : 'rgba(66,138,92,.5)'; ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(lerp(664, 992, p) - seeded(i + 6) * 36, lerp(H + 18, 566, p * p),
+      lerp(7, 24, p), lerp(4, 12, p), 0, 0, Math.PI * 2);
+    ctx.fillStyle = i % 2 ? 'rgba(16,52,48,.55)' : 'rgba(44,104,84,.5)'; ctx.fill();
+  }
+  // channel buoys receding to the runway threshold
+  for (let i = 0; i < 6; i++) {
+    const p = i / 6, y = lerp(348, 612, p * p + p * 0.24);
+    const half = lerp(58, 262, p);
+    for (const sd of [-1, 1]) {
+      const bx = 566 + sd * half, r = lerp(3, 10, p);
+      ctx.beginPath(); ctx.arc(bx, y + Math.sin(t * 2.4 + i) * 2, r, 0, Math.PI * 2);
+      ctx.fillStyle = sd < 0 ? '#e4572e' : '#2e9e5b'; ctx.fill();
+      ctx.fillStyle = '#fff3c4'; ctx.fillRect(bx - 1.5, y - r - 5, 3, 5);
+    }
+  }
+  drawSailboats(ctx, t);
+  // ── pontoon runway dead ahead, in perspective under the ring ──
+  const rcx = 566, rTop = 340, rBot = 640;
+  ctx.beginPath();
+  ctx.moveTo(rcx - 50, rTop); ctx.lineTo(rcx + 50, rTop);
+  ctx.lineTo(rcx + 264, rBot); ctx.lineTo(rcx - 264, rBot); ctx.closePath();
+  const rg = ctx.createLinearGradient(0, rTop, 0, rBot);
+  rg.addColorStop(0, '#647482'); rg.addColorStop(1, '#2e3e4c');
+  ctx.fillStyle = rg; ctx.fill();
+  ctx.strokeStyle = 'rgba(246,234,210,.9)'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = '#fdf6e0';
+  for (let i = 0; i < 7; i++) { // centreline dashes, growing toward camera
+    const p = i / 7, y = lerp(rTop + 12, rBot - 34, p * p + p * 0.22);
+    ctx.fillRect(rcx - lerp(3, 13, p), y, lerp(6, 26, p), lerp(4, 20, p));
+  }
+  for (let i = 0; i <= 8; i++) { // edge lights marching to the threshold
+    const p = i / 8, y = lerp(rTop, rBot - 6, p * p * 0.7 + p * 0.3);
+    const half = lerp(56, 270, p);
+    for (const sd of [-1, 1]) {
+      const glow = 0.6 + 0.4 * Math.sin(t * 5 - p * 10);
+      ctx.beginPath(); ctx.arc(rcx + sd * half, y, lerp(2.6, 7, p), 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255,${Math.floor(205 * glow)},90,1)`; ctx.fill();
+    }
+  }
+  ctx.save(); ctx.translate(rcx + 38, 604); ctx.transform(1, 0, -0.18, 0.62, 0, 0);
+  ctx.fillStyle = 'rgba(253,246,224,.88)'; ctx.font = '800 54px system-ui, sans-serif';
+  ctx.textAlign = 'center'; ctx.fillText('09', 0, 0); ctx.restore();
+  // shore foam where headlands meet the channel
+  ctx.strokeStyle = 'rgba(235,252,252,.55)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(478, H + 8); ctx.quadraticCurveTo(408, 420, 430, 640); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(624, H + 8); ctx.quadraticCurveTo(686, 430, 700, 640); ctx.stroke();
+  // ── the two priced flight paths, diverging from the aircraft ──
+  // sun lane: golden ribbon curving left and up into the sun
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 9; i++) {
+    const p0 = i / 9, p1 = (i + 0.72) / 9;
+    const pt = (p) => [lerp(452, sx + 8, p) - Math.sin(p * Math.PI) * 44,
+                       lerp(404, sy + 6, p) - Math.sin(p * Math.PI) * 74];
+    const [ax, ay] = pt(p0), [bx, by] = pt(p1);
+    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by);
+    ctx.strokeStyle = `rgba(255,${196 + i * 5},74,${0.5 + p0 * 0.48})`;
+    ctx.lineWidth = lerp(17, 6, p0); ctx.stroke();
+  }
+  // storm gate: slate-red dashed line into the gap in the Grey Wall
+  ctx.setLineDash([16, 12]); ctx.lineDashOffset = -t * 46;
+  ctx.beginPath(); ctx.moveTo(560, 408);
+  ctx.quadraticCurveTo(690, 348, 806, 272);
+  ctx.strokeStyle = 'rgba(255,122,84,.92)'; ctx.lineWidth = 6; ctx.stroke();
+  ctx.setLineDash([]);
+  // ── Grey Wall right: cloud mass, rain curtain, gate gap, lightning ──
+  const wg = ctx.createLinearGradient(660, 0, 1024, 0);
+  wg.addColorStop(0, 'rgba(34,42,68,0)'); wg.addColorStop(0.42, 'rgba(34,42,68,.78)');
+  wg.addColorStop(1, 'rgba(20,26,48,.97)');
+  ctx.fillStyle = wg; ctx.fillRect(650, 0, 374, 392);
+  for (let i = 0; i < 15; i++) {
+    const x = 724 + seeded(i + 60) * 292, y = 26 + seeded(i + 70) * 218;
+    if (Math.hypot(x - 812, y - 262) < 108) continue; // keep the gate gap open
+    cloudPuff(ctx, x + Math.sin(t * 0.7 + i) * 6, y, 176 + seeded(i) * 128,
+      'rgba(76,86,114,.96)', 'rgba(28,36,60,.96)');
+  }
+  // gate pillars framing the gap the dashed line threads
+  cloudPuff(ctx, 726, 196, 150, 'rgba(84,94,122,.97)', 'rgba(30,38,62,.97)');
+  cloudPuff(ctx, 918, 196, 170, 'rgba(84,94,122,.97)', 'rgba(30,38,62,.97)');
+  cloudPuff(ctx, 820, 128, 190, 'rgba(76,86,114,.97)', 'rgba(28,36,60,.97)');
+  ctx.strokeStyle = 'rgba(190,220,240,.52)'; ctx.lineWidth = 1.6;
+  for (let i = 0; i < 80; i++) {
+    const x = 700 + ((seeded(i + 80) * 330 + t * 120) % 330);
+    const y = 236 + ((seeded(i + 90) * 220 + t * 320) % 220);
+    if (Math.hypot(x - 812, y - 262) < 74) continue;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 9, y + 22); ctx.stroke();
+  }
+  ctx.setLineDash([14, 10]); ctx.lineDashOffset = t * 30;
+  ctx.beginPath(); ctx.arc(812, 262, 60, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(255,138,92,.95)'; ctx.lineWidth = 5; ctx.stroke();
+  ctx.setLineDash([]);
+  const flash = Math.sin(t * 2.3) > 0.93;
+  ctx.strokeStyle = flash ? '#fff6c8' : 'rgba(255,240,180,.8)';
+  ctx.lineWidth = 3.2; ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(936, 150); ctx.lineTo(910, 226); ctx.lineTo(934, 228);
+  ctx.lineTo(896, 322); ctx.lineTo(918, 250); ctx.lineTo(894, 248); ctx.closePath();
+  ctx.stroke();
+  // ── giant sun rings dead ahead, shrinking into the distance ──
+  const rings = [[566, 226, 112], [574, 220, 68], [580, 216, 40]];
+  rings.forEach(([x, y, r], i) => {
+    const pulse = 1 + Math.sin(t * 3 + i * 1.4) * 0.035;
+    ctx.beginPath(); ctx.arc(x, y, r * pulse, 0, Math.PI * 2);
+    ctx.strokeStyle = i === 0 ? '#ffd24a' : 'rgba(255,196,80,.78)';
+    ctx.lineWidth = i === 0 ? 15 : 9; ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, r * pulse, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255,246,200,.92)'; ctx.lineWidth = 2.4; ctx.stroke();
+  });
+  ctx.fillStyle = '#ffd24a';
+  for (let i = 0; i < 3; i++) {
+    const y = 356 + i * 19 + Math.sin(t * 4) * 2;
+    ctx.beginPath(); ctx.moveTo(548, y); ctx.lineTo(566, y - 12); ctx.lineTo(584, y);
+    ctx.lineTo(584, y + 8); ctx.lineTo(566, y - 4); ctx.lineTo(548, y + 8);
+    ctx.closePath(); ctx.fill();
+  }
+  drawBirds(ctx, t);
+  // aircraft shadow + wake foam on the water below the chase camera
+  ctx.beginPath(); ctx.ellipse(508, 586, 168, 17, -0.03, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(6,30,48,.44)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(235,252,252,.85)'; ctx.lineWidth = 5.5; ctx.lineCap = 'round';
+  for (const sd of [-1, 1]) {
+    ctx.beginPath(); ctx.moveTo(478 + sd * 66, 556);
+    ctx.quadraticCurveTo(478 + sd * 128, 596, 478 + sd * 216, 632); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(478 + sd * 58, 548);
+    ctx.quadraticCurveTo(478 + sd * 104, 580, 478 + sd * 168, 612); ctx.stroke();
   }
 }

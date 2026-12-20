@@ -19,51 +19,140 @@ function chip(ctx, x, y, w, h, fill = 'rgba(20,17,38,.82)') {
   ctx.strokeStyle = 'rgba(255,217,138,.65)'; ctx.lineWidth = 1.8; ctx.stroke();
 }
 
+// CHASE HUD v4: five text blocks max. Title/counts, altitude, heading
+// tape, and the two priced fork banners riding their flight paths.
+// Instruments live on the flown panel edges (coaming corners), not a
+// bottom strip: bingo/heat/speed left, hull damage/slip right.
 function drawHud(ctx, s, t) {
-  // title + mission, top-left, one block
-  shadowText(ctx, 'SUNSPILL', 26, 44, 34, '#ffe9b0');
   const stage = currentStage(s);
-  shadowText(ctx, 'LAST LIGHT MAIL · STAGE ' + stage.n + '/5 ' + stage.label + ' ' + stage.pay,
-    28, 70, 16, '#fdf6e0');
-  // depth ribbon, inside the title block: the whole campaign in one line
+  // block 1 — title, stage, combo, real counts (top-left over sky)
+  shadowText(ctx, 'SUNSPILL', 26, 46, 42, '#ffe9b0');
+  shadowText(ctx, 'LAST LIGHT MAIL · STAGE ' + stage.n + '/5 ' + stage.label + ' ' + stage.pay +
+    ' · COMBO ×' + s.combo + ' +' + formatCr(s.comboBonus), 28, 74, 17, '#fdf6e0');
   shadowText(ctx, ISLAND_LIGHTS.length + ' LIGHTS × ' + SKIES.length + ' SKIES × ' +
-    AIRFRAMES.length + ' AIRFRAMES · ' + REFITS + ' REFITS · ' + FORKS.length +
-    ' FORKS · ' + formatCr(SORTIES) + ' SORTIES', 28, 522, 16, '#ffd24a');
-  // giant speed, left
-  shadowText(ctx, String(Math.round(s.speed)), 24, 150, 76, '#ffffff');
-  shadowText(ctx, 'KT', 150, 150, 30, '#ffd24a');
-  shadowText(ctx, (s.vsi >= 0 ? 'CLIMB +' : 'SINK ') + Math.round(s.vsi) + ' FPM', 28, 178, 17, '#cfeef5');
-  // live systems strip, inside the speed block: bingo / heat / stall margin
-  chip(ctx, 24, 190, 384, 36, systemsAlarm(s) ? 'rgba(122,44,26,.92)' : 'rgba(18,16,40,.85)');
-  text(ctx, systemsStrip(s), 216, 214, 15.5, systemsAlarm(s) ? '#ffd9d0' : '#ffe9b0', 'center');
-  // giant altitude, right — clear of the storm card below it
-  shadowText(ctx, formatCr(Math.round(s.alt)), 998, 84, 58, '#ffffff', 'right');
-  shadowText(ctx, 'FT · RWY 09 · ' + s.runwayDist.toFixed(1) + ' NM', 998, 112, 17, '#ffd24a', 'right');
-  stageList(s).forEach((g, i) => {
-    const mark = g.state === 'done' ? '✓' : (g.state === 'current' ? '▶' : '○');
-    shadowText(ctx, mark + g.n + ' ' + g.label + ' · ' + g.pay + ' / ' + g.loss,
-      998, 134 + i * 21, 15.5,
-      g.state === 'current' ? '#ffd24a' : (g.state === 'done' ? '#9fe8b0' : '#cfeef5'),
-      'right');
-  });
-  // heading tape, top-centre
-  chip(ctx, 402, 16, 220, 44);
-  const hdg = Math.round(s.heading);
-  text(ctx, 'HDG ' + String(hdg).padStart(3, '0') + '°', 512, 47, 25, '#ffe9b0', 'center');
+    AIRFRAMES.length + ' AIRFRAMES × ' + CARGOES.length + ' CARGOES = ' +
+    formatCr(SORTIES) + ' SORTIES · ' + REFITS + ' REFITS · ' + FORKS.length + ' FORKS',
+    28, 98, 14, '#ffd24a');
+  // block 2 — giant altitude over the Grey Wall (top-right)
+  shadowText(ctx, formatCr(Math.round(s.alt)), 998, 70, 60, '#ffffff', 'right');
+  shadowText(ctx, 'FT · RWY 09 · ' + s.runwayDist.toFixed(1) + ' NM · CLIMB +' +
+    Math.round(s.vsi) + ' FPM', 998, 98, 16, '#ffd24a', 'right');
+  // block 3 — heading tape, top-centre, flown with the bank
+  chip(ctx, 422, 14, 180, 40, 'rgba(18,16,40,.78)');
+  text(ctx, 'HDG ' + String(Math.round(s.heading)).padStart(3, '0') + '°', 512, 42, 24, '#ffe9b0', 'center');
   ctx.fillStyle = '#ffd24a';
-  ctx.beginPath(); ctx.moveTo(512, 62); ctx.lineTo(503, 72); ctx.lineTo(521, 72); ctx.closePath(); ctx.fill();
-  drawSlipTurn(ctx, s);
-  drawForkCard(ctx, s);
+  ctx.beginPath(); ctx.moveTo(512, 56); ctx.lineTo(504, 65); ctx.lineTo(520, 65);
+  ctx.closePath(); ctx.fill();
+  // blocks 4+5 — the priced fork, banners on their own flight paths
+  drawForkBanners(ctx, s);
+  // flown panel edges framing the chase view
+  drawPanelEdges(ctx, s);
   if (s.checklistOpen) drawChecklistCard(ctx, s);
-  drawComboChip(ctx, s);
-  drawInstrumentRow(ctx, s);
-  shadowText(ctx, 'W/S THROTTLE · A/D BANK · Q/E RUDDER · ↑↓ PITCH · F FLAPS · G FLOATS · SPACE DROP · 1/2 FORK · V COWL · L CHECKLIST · C CAMERA · M ATLAS',
-    512, 548, 13, 'rgba(253,246,224,.92)', 'center', 700);
   if (s.message) {
-    chip(ctx, 292, 196, 440, 46, 'rgba(122,44,26,.9)');
-    text(ctx, s.message, 512, 227, 21, '#ffe9b0', 'center');
+    chip(ctx, 292, 118, 440, 46, 'rgba(122,44,26,.92)');
+    text(ctx, s.message, 512, 149, 21, '#ffe9b0', 'center');
   }
+  shadowText(ctx, 'W/S · A/D BANK · Q/E RUDDER · F FLAPS · G FLOATS · SPACE DROP · 1/2 FORK · V COWL · C CAMERA · M ATLAS · T JETTY',
+    500, 634, 11.5, 'rgba(253,246,224,.85)', 'center', 700);
 }
+
+function drawForkBanners(ctx, s) {
+  const fork = FORKS[s.forkIndex % FORKS.length];
+  // 2 — sun lane banner over the golden ribbon, left
+  const banner = (x, y, w, tilt, fill, edge) => {
+    ctx.save(); ctx.translate(x + w / 2, y + 44); ctx.rotate(tilt);
+    ctx.beginPath(); ctx.roundRect(-w / 2, -44, w, 88, 14);
+    ctx.fillStyle = fill; ctx.fill();
+    ctx.strokeStyle = edge; ctx.lineWidth = 2.6; ctx.stroke();
+    ctx.restore();
+    ctx.save(); ctx.translate(x + w / 2, y + 44); ctx.rotate(tilt); ctx.translate(-w / 2, -44);
+  };
+  banner(22, 292, 344, -0.028, 'rgba(74,44,8,.9)', '#ffd24a');
+  ctx.beginPath(); ctx.arc(34, 30, 17, 0, Math.PI * 2);
+  ctx.fillStyle = '#ffd24a'; ctx.fill();
+  text(ctx, '2', 34, 39, 22, '#241c2e', 'center');
+  text(ctx, 'RIDE SUN LANE', 60, 32, 24, '#ffe9b0');
+  text(ctx, '−' + formatCr(fork.slow.payCr) + ' CR', 60, 66, 29, '#ffd24a');
+  text(ctx, '+' + fork.slow.gainFt + ' FT FREE', 330, 52, 15.5, '#fdf6e0', 'right', 700);
+  text(ctx, fork.slow.lateSec + 'S LATE', 330, 72, 15.5, '#fdf6e0', 'right', 700);
+  ctx.restore();
+  // 1 — storm gate banner under the gate gap, right
+  banner(656, 292, 346, 0.024, 'rgba(24,20,44,.92)', '#ff8a5c');
+  ctx.beginPath(); ctx.arc(34, 30, 17, 0, Math.PI * 2);
+  ctx.fillStyle = '#ff8a5c'; ctx.fill();
+  text(ctx, '1', 34, 39, 22, '#241c2e', 'center');
+  text(ctx, 'THREAD STORM GATE', 60, 30, 23, '#ffffff');
+  text(ctx, fork.fast.saveSec + 'S SAVED · HULL −' + fork.fast.hull + '% · ' +
+    fork.fast.landKt + ' KT HOT', 60, 58, 16.5, '#ffe2c4', 'left', 700);
+  text(ctx, 'SABLE-9 · ' + s.rivalDist.toFixed(1) + ' NM · +' +
+    Math.round(s.rivalDist * 140) + 'S AHEAD', 60, 80, 14.5, '#ffb37a', 'left', 700);
+  ctx.restore();
+}
+
+// Panel edges: dark coaming corners with brass trim and lit gauges —
+// the instruments are part of the aircraft the camera rides behind.
+function panelGauge(ctx, x, y, r, frac, label, value, color) {
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = '#101830'; ctx.fill();
+  ctx.strokeStyle = '#c8a165'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(x, y, r - 6, Math.PI * 0.75, Math.PI * 0.75 + clamp(frac, 0, 1) * Math.PI * 1.5);
+  ctx.strokeStyle = color; ctx.lineWidth = 6; ctx.stroke();
+  const a = Math.PI * 0.75 + clamp(frac, 0, 1) * Math.PI * 1.5;
+  ctx.strokeStyle = '#fdf6e0'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x, y);
+  ctx.lineTo(x + Math.cos(a) * (r - 12), y + Math.sin(a) * (r - 12)); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x, y, 4.4, 0, Math.PI * 2);
+  ctx.fillStyle = '#c8a165'; ctx.fill();
+  ctx.fillStyle = 'rgba(16,24,48,.88)';
+  ctx.fillRect(x - label.length * 4.4 - 5, y - r + 11, label.length * 8.8 + 10, 15);
+  text(ctx, label, x, y - r + 23, 12, '#cfe0ee', 'center', 800);
+  text(ctx, value, x, y + r - 13, 19, '#ffffff', 'center');
+}
+
+function drawPanelEdges(ctx, s) {
+  const coaming = (mirror) => {
+    ctx.save(); if (mirror) { ctx.translate(1024, 0); ctx.scale(-1, 1); }
+    ctx.beginPath();
+    ctx.moveTo(0, 640); ctx.lineTo(0, 516);
+    ctx.quadraticCurveTo(120, 486, 252, 522);
+    ctx.quadraticCurveTo(330, 544, 352, 640); ctx.closePath();
+    const pg = ctx.createLinearGradient(0, 490, 0, 640);
+    pg.addColorStop(0, '#3a2c22'); pg.addColorStop(0.22, '#221a30'); pg.addColorStop(1, '#120e24');
+    ctx.fillStyle = pg; ctx.fill();
+    ctx.strokeStyle = '#c8a165'; ctx.lineWidth = 3.4;
+    ctx.beginPath(); ctx.moveTo(0, 516);
+    ctx.quadraticCurveTo(120, 486, 252, 522);
+    ctx.quadraticCurveTo(330, 544, 352, 640); ctx.stroke();
+    // rivets along the brass trim
+    ctx.fillStyle = '#e8c98a';
+    for (let i = 0; i < 7; i++) {
+      const p = i / 6;
+      ctx.beginPath();
+      ctx.arc(lerp(14, 322, p), 518 + Math.sin(p * Math.PI * 0.72) * 26 + p * p * 74, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  };
+  coaming(false); coaming(true);
+  // left edge: speed giant, bingo minutes, cylinder heat
+  shadowText(ctx, String(Math.round(s.speed)), 30, 580, 58, '#ffffff');
+  shadowText(ctx, 'KT', 128, 580, 24, '#ffd24a');
+  shadowText(ctx, 'STALL +' + stallMarginKt(s) + 'KT', 32, 606, 15, '#cfeef5');
+  panelGauge(ctx, 216, 566, 45, bingoMinutes(s) / 60, 'BINGO',
+    Math.round(bingoMinutes(s)) + ' MIN', bingoMinutes(s) <= BINGO_RESERVE_MIN ? '#ff6a4a' : '#9fe8b0');
+  panelGauge(ctx, 308, 584, 37, s.heat / 110, 'HEAT',
+    Math.round(s.heat) + '%', s.heat >= HEAT_REDLINE - 4 ? '#ff6a4a' : '#ffb37a');
+  // right edge: hull damage, slip ball + turn, throttle
+  panelGauge(ctx, 806, 566, 45, s.hull / 100, 'HULL',
+    Math.round(s.hull) + '%', s.hull < 80 ? '#ff8a5c' : '#7fd4e8');
+  panelGauge(ctx, 918, 560, 43, (sideslipDeg(s) + 14) / 28, 'SLIP',
+    (sideslipDeg(s) >= 0 ? '+' : '') + Math.round(sideslipDeg(s)) + '°',
+    Math.abs(sideslipDeg(s)) > 9 ? '#ff6a4a' : '#7fd4e8');
+  shadowText(ctx, 'TURN ' + Math.round(turnRateDegS(s)) + '°/S · THR ' +
+    Math.round(s.throttle * 100) + '%', 1002, 628, 14.5, '#9fe8b0', 'right');
+}
+
 
 function drawForkCard(ctx, s) {
   // THE decision: fast and bent, or slow and paid. Loss is giant.
