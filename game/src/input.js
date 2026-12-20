@@ -10,6 +10,7 @@ const CONTROL_MAP = [
   ['1 / 2', 'choose the priced fork'],
   ['C', 'chase / cockpit camera'],
   ['M', 'emberlight atlas'],
+  ['T', 'jetty turnaround'],
   ['Enter', 'fly again from the debrief'],
 ];
 
@@ -20,10 +21,15 @@ function bindInput(state, keys, canvas) {
     startAudio();
     if (k === 'f') { state.flaps = !state.flaps; say(state, state.flaps ? 'FLAPS DOWN — SLOW AND STEADY' : 'FLAPS UP'); }
     if (k === 'g') { state.gear = !state.gear; say(state, state.gear ? 'FLOATS DOWN' : 'FLOATS UP — LESS DRAG'); }
-    if (k === '1' || k === '2') { chooseFork(state, Number(k)); ringChime(state.rings); }
+    if ((k === '1' || k === '2') && state.screen === 'fly') { chooseFork(state, Number(k)); ringChime(state.rings); }
     if (k === ' ') { e.preventDefault(); dropMail(state); harbourBell(); }
     if (k === 'c') state.camera = state.camera === 'chase' ? 'cockpit' : 'chase';
     if (k === 'm') state.screen = state.screen === 'atlas' ? 'fly' : 'atlas';
+    if (k === 't') state.screen = state.screen === 'turnaround' ? 'fly' : 'turnaround';
+    if (state.screen === 'turnaround' && (k === '1' || k === '2')) {
+      const done = applyTurnaround(state, state.campaign, Number(k));
+      if (done) { state.screen = 'fly'; say(state, done.label + ' — AIRBORNE AGAIN'); }
+    }
     if (k === 'enter' && state.screen === 'debrief') Object.assign(state, newSortie());
   });
   addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));

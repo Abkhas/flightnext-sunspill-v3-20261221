@@ -11,8 +11,8 @@ function poseForShot(n) {
   // Deterministic live moments at 30–50% of a sortie, never a cold menu.
   state.t = 7.3;
   if (n === '2') { state.camera = 'cockpit'; state.speed = 64; state.alt = 620; state.throttle = 0.38; state.flaps = true; state.pitch = -0.12; }
-  if (n === '3') { state.speed = 63; state.alt = 180; state.throttle = 0.3; state.flaps = true; state.bank = 0.1; state.pitch = 0.22; state.vsi = -240; state.rings = 3; state.storm = 0.35; state.message = 'FLARE — 63 KT · GRADE A− · PAY +2,400 CR'; state.messageUntil = 99; }
-  if (n === '4') { state.speed = 112; state.alt = 940; state.throttle = 0.96; state.hull = 57; state.fuel = 23; state.bank = -0.42; state.pitch = -0.3; state.vsi = -980; state.storm = 1; state.forkChoice = 1; state.message = 'HULL 57% — STORM GATE IS EATING THE WING'; state.messageUntil = 99; }
+  if (n === '3') { state.screen = 'turnaround'; state.hull = 64; state.fuel = 31; state.rings = 3; }
+  if (n === '4') { state.screen = 'atlas'; state.speed = 63; state.hull = 86; state.fuel = 44; state.rings = 3; state.landed = true; state.rival.dist = -0.29; }
 }
 
 function drawChase(s) {
@@ -38,7 +38,8 @@ function drawChase(s) {
 }
 
 function draw() {
-  if (state.screen === 'atlas') drawAtlas(ctx, state.t, state);
+  if (state.screen === 'turnaround') drawTurnaround(ctx, state.t, state);
+  else if (state.screen === 'atlas') drawAtlas(ctx, state.t, state);
   else if (state.screen === 'debrief') drawDebrief(ctx, state.t, state);
   else if (state.camera === 'cockpit') drawCockpit(ctx, state.t, state);
   else drawChase(state);

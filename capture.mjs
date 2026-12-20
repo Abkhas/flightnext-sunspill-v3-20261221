@@ -20,7 +20,7 @@ const browser = await chromium.launch({
   executablePath: '/home/hatch/.cache/ms-playwright/chromium-1148/chrome-linux/chrome',
   headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'],
 });
-const names = ['cover', 'cockpit', 'landing', 'storm'];
+const names = ['cover', 'cockpit', 'turnaround', 'atlas'];
 for (let i = 1; i <= 4; i++) {
   const page = await browser.newPage({ viewport: { width: 1024, height: 640 } });
   const errs = [];
@@ -41,5 +41,7 @@ await page.waitForTimeout(1600);
 await page.keyboard.press('1'); await page.keyboard.press('c');
 await page.waitForTimeout(700);
 await page.keyboard.press('m'); await page.waitForTimeout(400);
+await page.keyboard.press('t'); await page.waitForTimeout(400);
+await page.keyboard.press('2'); await page.waitForTimeout(600);
 console.log('smoke errors', errs);
 await browser.close(); server.close();

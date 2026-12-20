@@ -11,6 +11,8 @@ function newSortie() {
     forkIndex: 5, forkChoice: 0, storm: 0.9,
     rivalDist: 0.4, message: '', messageUntil: 0,
     mailDropped: false, landed: false, crashed: false, score: 21860,
+    sky: 'trade-wind chop', campaign: newCampaign(), rival: newRivalState(),
+    recorder: newRecorder(), tonight: buildTonight(9),
   };
 }
 
@@ -43,17 +45,17 @@ function stepFlight(s, keys, dt) {
   if (s.ringDist <= 0) {
     if (Math.abs(s.bank) < 0.4 && s.speed > 60) {
       s.rings = Math.min(3, s.rings + 1); s.score += 1200;
-      say(s, 'SUN RING ' + s.rings + ' OF 3 · +1,200');
+      say(s, 'SUN RING ' + s.rings + ' OF 3 · +1,200'); recordEvent(s, 'ring', 'SUN RING ' + s.rings);
     } else say(s, 'RING MISSED — BANK LEVEL THROUGH THE GOLD');
     s.ringDist = 0.45;
   }
   s.runwayDist = Math.max(0, s.runwayDist - dt * s.speed / 7200);
-  applyWeather(s, dt);
-  rivalPace(s, dt);
+  s.sky = applyWeather(s, dt);
+  stepRival(s, dt);
+  sampleRecorder(s);
   const stall = stallWarning(s);
   if (stall && !s.message) say(s, stall);
-  s.rivalDist = Math.max(0.05, s.rivalDist + dt * (s.forkChoice === 1 ? -0.004 : 0.002));
-  // landing and crashing read as what happened
+    // landing and crashing read as what happened
   if (s.alt <= 2) {
     const touch = touchdown(s);
     if (touch.landed) {
@@ -80,6 +82,7 @@ function chooseFork(s, n) {
     s.alt = clamp(s.alt + fork.slow.gainFt * 0.5, 0, 5200);
     say(s, 'SUN LANE — +' + fork.slow.gainFt + ' FT, −' + formatCr(fork.slow.payCr) + ' CR LATE');
   }
+  recordEvent(s, 'fork', n === 1 ? 'THREADED THE STORM GATE' : 'RODE THE SUN LANE');
   s.forkIndex += 1;
 }
 
@@ -89,18 +92,6 @@ function dropMail(s) {
   say(s, 'MAIL AWAY — HARBOUR CIRCLE, +900');
 }
 
-function rivalPace(s, dt) {
-  // SABLE-9 flies her own sortie: fast in the storm, cautious in fog,
-  // and she never waits. The gap on the cover is a real race state.
-  const herSpeed = s.forkChoice === 1 ? 104 : s.forkChoice === 2 ? 91 : 97;
-  const closing = (s.speed - herSpeed) / 3600;
-  s.rivalDist = clamp(s.rivalDist - closing * dt * 8, 0.02, 2.4);
-  if (s.rivalDist <= 0.05 && !s.rivalPassed) {
-    s.rivalPassed = true;
-    say(s, 'SABLE-9 ALONGSIDE — SHE WAVES. RUDE.');
-  }
-  return herSpeed;
-}
 
 function sortieScore(s) {
   // One number for the debrief: rings, mail, hull kept, fuel spared.
