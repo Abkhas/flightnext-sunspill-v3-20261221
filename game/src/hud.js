@@ -34,7 +34,7 @@ function drawHud(ctx, s, t) {
   shadowText(ctx, (s.vsi >= 0 ? 'CLIMB +' : 'SINK ') + Math.round(s.vsi) + ' FPM', 28, 178, 17, '#cfeef5');
   // live systems strip, inside the speed block: bingo / heat / stall margin
   chip(ctx, 24, 190, 384, 36, systemsAlarm(s) ? 'rgba(122,44,26,.92)' : 'rgba(18,16,40,.85)');
-  text(ctx, systemsStrip(s), 216, 214, 17, systemsAlarm(s) ? '#ffd9d0' : '#ffe9b0', 'center');
+  text(ctx, systemsStrip(s), 216, 214, 15.5, systemsAlarm(s) ? '#ffd9d0' : '#ffe9b0', 'center');
   // giant altitude, right — clear of the storm card below it
   shadowText(ctx, formatCr(Math.round(s.alt)), 998, 84, 58, '#ffffff', 'right');
   shadowText(ctx, 'FT · RWY 09 · ' + s.runwayDist.toFixed(1) + ' NM', 998, 112, 17, '#ffd24a', 'right');

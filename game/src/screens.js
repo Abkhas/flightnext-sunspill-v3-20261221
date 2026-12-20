@@ -215,6 +215,10 @@ function drawTurnaround(ctx, t, s) {
   shadowText(ctx, 'HEAT SOAK ' + Math.round(s.heat) + '% · G-PEAK ' + s.gPeak.toFixed(1) +
     ' (LIMIT ' + G_LIMIT + ') · BINGO ' + BINGO_RESERVE_MIN + ' MIN · CHECKLIST 6',
     28, 132, 15.5, s.gPeak > G_LIMIT ? '#ffb37a' : '#9fe8b0');
+  const dmg = componentDamage(s);
+  shadowText(ctx, 'DAMAGE — ENGINE ' + dmg.engine + '% · FLOATS ' + dmg.floats +
+    '% · WING ' + dmg.wing + '% · REPAIR ' + formatCr(repairPriceCr(s)) + ' CR',
+    28, 156, 15.5, '#ffb37a');
   // the jetty fork: patch cheap at dawn, or pay and fly tonight
   const options = turnaroundFork(s, s.campaign);
   const x = 660, y = 128, w = 340, h = 252;

@@ -92,10 +92,26 @@ function checklist(s) {
 }
 function checklistDone(s) { return checklist(s).filter(([, ok]) => ok).length; }
 
-// One compact strip for the cover: the three numbers that can kill you.
+// Fuel range at current speed/burn, and per-component damage split
+// from hull, heat soak and G history — priced at the jetty.
+function fuelRangeNm(s) { return Math.round(bingoMinutes(s) * s.speed / 60); }
+function componentDamage(s) {
+  const worn = 100 - s.hull;
+  return {
+    engine: Math.round(clamp((s.heat - 55) * 0.5 + worn * 0.2, 0, 96)),
+    floats: Math.round(clamp(worn * 0.62, 0, 96)),
+    wing: Math.round(clamp((s.gPeak - 1) * 16 + worn * 0.3, 0, 96)),
+  };
+}
+function repairPriceCr(s) {
+  const d = componentDamage(s);
+  return Math.round((d.engine + d.floats + d.wing) * 9.5);
+}
+
+// One compact strip for the cover: the numbers that can kill you.
 function systemsStrip(s) {
-  return 'BINGO ' + Math.round(bingoMinutes(s)) + ' MIN · HEAT ' +
-    Math.round(s.heat) + '% · STALL +' + stallMarginKt(s) + 'KT';
+  return 'BINGO ' + Math.round(bingoMinutes(s)) + ' MIN · ' + fuelRangeNm(s) +
+    ' NM · HEAT ' + Math.round(s.heat) + '% · STALL +' + stallMarginKt(s) + 'KT';
 }
 function systemsAlarm(s) {
   return s.overtemp || bingoMinutes(s) <= BINGO_RESERVE_MIN || stallMarginKt(s) < 10;
