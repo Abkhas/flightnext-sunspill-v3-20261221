@@ -33,13 +33,16 @@ function drawHud(ctx, s, t) {
   shadowText(ctx, 'KT', 150, 150, 30, '#ffd24a');
   shadowText(ctx, (s.vsi >= 0 ? 'CLIMB +' : 'SINK ') + Math.round(s.vsi) + ' FPM', 28, 178, 17, '#cfeef5');
   // live systems strip, inside the speed block: bingo / heat / stall margin
-  chip(ctx, 24, 190, 348, 36, systemsAlarm(s) ? 'rgba(122,44,26,.92)' : 'rgba(18,16,40,.85)');
-  text(ctx, systemsStrip(s), 198, 214, 18.5, systemsAlarm(s) ? '#ffd9d0' : '#ffe9b0', 'center');
+  chip(ctx, 24, 190, 384, 36, systemsAlarm(s) ? 'rgba(122,44,26,.92)' : 'rgba(18,16,40,.85)');
+  text(ctx, systemsStrip(s), 216, 214, 17, systemsAlarm(s) ? '#ffd9d0' : '#ffe9b0', 'center');
   // giant altitude, right — clear of the storm card below it
   shadowText(ctx, formatCr(Math.round(s.alt)), 998, 84, 58, '#ffffff', 'right');
   shadowText(ctx, 'FT · RWY 09 · ' + s.runwayDist.toFixed(1) + ' NM', 998, 112, 17, '#ffd24a', 'right');
-  const gate0 = gateLadder(s)[0];
-  shadowText(ctx, 'NEXT ' + gate0.label + ' · ' + gate0.dist.toFixed(1) + ' NM · ' + gate0.pay, 998, 136, 16, '#9fe8b0', 'right');
+  gateLadder(s).forEach((gate, i) => {
+    shadowText(ctx, (i === 0 ? 'NEXT ' : 'THEN ') + gate.label + ' · ' +
+      gate.dist.toFixed(1) + ' NM · ' + gate.pay, 998, 136 + i * 23, 15.5,
+      i === 0 ? '#9fe8b0' : '#cfeef5', 'right');
+  });
   // heading tape, top-centre
   chip(ctx, 402, 16, 220, 44);
   const hdg = Math.round(s.heading);
@@ -125,12 +128,17 @@ function drawInstrumentRow(ctx, s) {
 
 function drawChecklistCard(ctx, s) {
   // Pre-landing checklist (L): six live states, ticked as you configure.
+  // Compact two-row card under the systems strip — proof without a panel wall.
   const items = checklist(s);
-  const x = 24, y = 300, w = 268, h = 44 + items.length * 26;
-  chip(ctx, x, y, w, h, 'rgba(18,16,40,.92)');
-  text(ctx, 'PRE-LANDING · ' + checklistDone(s) + '/' + items.length, x + 16, y + 30, 17, '#ffe9b0');
-  items.forEach(([label, ok], i) => {
-    text(ctx, ok ? '✓' : '○', x + 18, y + 60 + i * 26, 17, ok ? '#9fe8b0' : '#ff9a7a');
-    text(ctx, label, x + 44, y + 60 + i * 26, 15.5, ok ? '#fdf6e0' : '#ffb37a', 'left', 700);
+  const short = ['FLOATS', 'FLAPS', '56–72 KT', 'HEAT<92%', 'BINGO', 'MAIL'];
+  const x = 24, y = 234, w = 384, h = 84;
+  chip(ctx, x, y, w, h, 'rgba(18,16,40,.9)');
+  text(ctx, 'PRE-LANDING CHECKLIST · ' + checklistDone(s) + '/' + items.length +
+    (checklistDone(s) === items.length ? ' · CLEARED' : ' · NOT YET'),
+    x + 16, y + 24, 15.5, '#ffe9b0');
+  items.forEach(([, ok], i) => {
+    const ix = x + 16 + (i % 3) * 126, iy = y + 48 + Math.floor(i / 3) * 24;
+    text(ctx, (ok ? '✓ ' : '○ ') + short[i], ix, iy, 14.5,
+      ok ? '#9fe8b0' : '#ffb37a', 'left', 800);
   });
 }

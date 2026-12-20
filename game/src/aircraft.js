@@ -287,12 +287,24 @@ function drawCockpit(ctx, t, s) {
   };
   lamp(120, 486, s.flaps, 'FLAPS'); lamp(120, 538, s.gear, 'FLOATS');
   lamp(120, 590, s.speed < 68, 'SLOW');
+  // systems annunciators: bingo / heat / stall / G / cowl, live
+  const warn = (x, on, label, col) => {
+    ctx.beginPath(); ctx.arc(x, 584, 8, 0, Math.PI * 2);
+    ctx.fillStyle = on ? col : '#3a4460'; ctx.fill();
+    ctx.fillStyle = on ? col : '#8fa5ba'; ctx.font = '800 11px system-ui, sans-serif';
+    ctx.fillText(label, x, 608);
+  };
+  warn(365, bingoMinutes(s) <= BINGO_RESERVE_MIN, 'BINGO', '#ff6a4a');
+  warn(496, s.overtemp || s.heat > 84, 'HEAT ' + Math.round(s.heat) + '%', '#ffb37a');
+  warn(622, stallMarginKt(s) < 12, 'STALL', '#ffd24a');
+  warn(741, gLoad(s) > G_LIMIT, 'G-LIM', '#ff6a4a');
+  warn(852, s.cowl, 'COWL', '#9fe8b0');
   // compass card + mission strip on the glareshield
   ctx.fillStyle = 'rgba(20,17,38,.88)';
   ctx.beginPath(); ctx.roundRect(322, 414, 380, 40, 10); ctx.fill();
   ctx.strokeStyle = '#c8a165'; ctx.lineWidth = 2; ctx.stroke();
   ctx.fillStyle = '#ffe9b0'; ctx.font = '800 19px system-ui, sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText('RWY 09 PONTOON · 0.8 NM · SABLE-9 AHEAD', 512, 440);
+  ctx.fillText('RWY 09 PONTOON · ' + s.runwayDist.toFixed(1) + ' NM · SABLE-9 AHEAD · CHECKLIST ' + checklistDone(s) + '/6', 512, 440);
   ctx.fillStyle = '#fdf6e0'; ctx.font = '700 15px system-ui, sans-serif';
-  ctx.fillText('W/S THROTTLE · ARROWS PITCH · F FLAPS · G FLOATS · C CHASE CAM', 512, 626);
+  ctx.fillText('BINGO ' + Math.round(bingoMinutes(s)) + ' MIN · STALL +' + stallMarginKt(s) + 'KT · V COWL · L CHECKLIST · C CHASE CAM', 512, 626);
 }

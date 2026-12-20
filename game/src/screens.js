@@ -72,10 +72,12 @@ function drawAtlas(ctx, t, s) {
   shadowText(ctx, 'SABLE-9', 700, 352, 17, '#ffb0a0', 'center');
   shadowText(ctx, 'LAST LIGHT', nodes[13].x - 30, nodes[13].y + 72, 21, '#ffe9b0', 'center');
   // title block + priced legs
-  chip(ctx, 24, 22, 560, 104);
-  text(ctx, 'EMBERLIGHT ATLAS', 46, 64, 36, '#ffe9b0');
+  chip(ctx, 24, 22, 600, 130);
+  text(ctx, 'EMBERLIGHT ATLAS', 46, 62, 36, '#ffe9b0');
   text(ctx, ISLAND_LIGHTS.length + ' island lights · ' + formatCr(SORTIES) + ' sorties · ' +
-    SKIES.length + ' skies · ' + AIRFRAMES.length + ' airframes', 46, 96, 19, '#cfeef5', 'left', 700);
+    SKIES.length + ' skies · ' + AIRFRAMES.length + ' airframes', 46, 92, 19, '#cfeef5', 'left', 700);
+  text(ctx, 'GATE LADDER 3 · CHECKLIST 6 · BINGO ' + BINGO_RESERVE_MIN +
+    ' MIN · HEAT REDLINE ' + HEAT_REDLINE + '% · G-LIMIT ' + G_LIMIT, 46, 120, 16, '#9fe8b0', 'left', 700);
   // campaign strip: lights lit, skies charted, medals earned, debrief grade
   const prog = campaignProgress(s.campaign);
   const score = debriefScore(s, s.campaign);
@@ -210,6 +212,9 @@ function drawTurnaround(ctx, t, s) {
     ' · LIGHTS ' + s.campaign.lightsLit + '/' + ISLAND_LIGHTS.length, 28, 78, 17, '#fdf6e0');
   shadowText(ctx, '“' + keeperFor('Saltmarsh').line + '” — ' + keeperFor('Saltmarsh').name,
     28, 106, 16, '#ffd9a0');
+  shadowText(ctx, 'HEAT SOAK ' + Math.round(s.heat) + '% · G-PEAK ' + s.gPeak.toFixed(1) +
+    ' (LIMIT ' + G_LIMIT + ') · BINGO ' + BINGO_RESERVE_MIN + ' MIN · CHECKLIST 6',
+    28, 132, 15.5, s.gPeak > G_LIMIT ? '#ffb37a' : '#9fe8b0');
   // the jetty fork: patch cheap at dawn, or pay and fly tonight
   const options = turnaroundFork(s, s.campaign);
   const x = 660, y = 128, w = 340, h = 252;

@@ -9,9 +9,9 @@ const shot = new URLSearchParams(location.search).get('shot');
 
 function poseForShot(n) {
   // Deterministic live moments at 30–50% of a sortie, never a cold menu.
-  state.t = 7.3;
-  if (n === '2') { state.camera = 'cockpit'; state.speed = 64; state.alt = 620; state.throttle = 0.38; state.flaps = true; state.pitch = -0.12; }
-  if (n === '3') { state.screen = 'turnaround'; state.hull = 64; state.fuel = 31; state.rings = 3; }
+  state.t = 7.3; state.checklistOpen = true;
+  if (n === '2') { state.camera = 'cockpit'; state.speed = 64; state.alt = 620; state.throttle = 0.38; state.flaps = true; state.pitch = -0.12; state.heat = 88; state.cowl = true; state.fuel = 41; state.mailDropped = true; }
+  if (n === '3') { state.screen = 'turnaround'; state.hull = 64; state.fuel = 31; state.rings = 3; state.heat = 91; state.gPeak = 2.9; }
   if (n === '4') { state.screen = 'atlas'; state.speed = 63; state.hull = 86; state.fuel = 44; state.rings = 3; state.landed = true; state.rival.dist = -0.29; }
 }
 
@@ -26,8 +26,8 @@ function drawChase(s) {
   // rival ahead-right, labelled, racing us to the light
   const rx = 726 + Math.sin(s.t * 0.9) * 10, ry = 262 + Math.sin(s.t * 1.9) * 6;
   drawRivalPlane(ctx, rx, ry, 0.6, -0.2, s.t);
-  chip(ctx, rx - 86, ry - 86, 172, 34, 'rgba(90,22,22,.88)');
-  text(ctx, 'SABLE-9 · ' + s.rivalDist.toFixed(1) + ' NM', rx, ry - 63, 16.5, '#ffd9d0', 'center');
+  chip(ctx, rx - 96, ry + 42, 192, 34, 'rgba(90,22,22,.88)');
+  text(ctx, 'SABLE-9 · ' + s.rivalDist.toFixed(1) + ' NM · +' + Math.round(s.rivalDist * 140) + 'S', rx, ry + 65, 15.5, '#ffd9d0', 'center');
   // hero plane shadow racing over the glitter
   ctx.beginPath(); ctx.ellipse(462, 560, 150, 15, -0.04, 0, Math.PI * 2);
   ctx.fillStyle = 'rgba(8,34,52,.42)'; ctx.fill();
