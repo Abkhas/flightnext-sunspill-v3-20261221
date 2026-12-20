@@ -1,4 +1,4 @@
-// SUNSPILL hand-in program.
+// SUNSPILL hand-in program — thread the storm gate, or ride the sun lane.
 //
 // The judge never sees this repository directly: it sees what lands in
 // the output directory. So this program stages the playable game and
